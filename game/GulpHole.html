@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Gulp Hole</title>
+<title>GulpHole</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
@@ -554,9 +554,32 @@ function ysec(b, p, code) {   // one slice of the Y-shaped tower: a hexagonal co
     partY(b, GBOX, '#f3f8fd', c * L * 0.5, 0.9, sn * L * 0.5, -a, L, 0.03, 0.52);
   }
 }
+function yHull(code) {
+  const pts = [];
+  for (let i = 0; i < 3; i++) { const L = YLEN[+code[i]], a = i * TAU / 3 + 0.5, c = Math.cos(a), sn = Math.sin(a);
+    for (const [u, w] of [[0, -.25], [0, .25], [L, -.25], [L, .25]]) pts.push([c * u - sn * w, sn * u + c * w]); }
+  pts.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+  for (const p of pts) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (let k = pts.length - 1; k >= 0; k--) { const p = pts[k]; while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  lo.pop(); up.pop(); return lo.concat(up);
+}
+function hullShape(pts, y0, y1, s, cmx, cmy, cmz) {   // a convex prism over a convex polygon (x,z), standing from y0 to y1
+  const n = pts.length, V = [], F = [];
+  for (const [x, z] of pts) V.push(new CANNON.Vec3((x - cmx) * s, (y0 - cmy) * s, (z - cmz) * s));
+  for (const [x, z] of pts) V.push(new CANNON.Vec3((x - cmx) * s, (y1 - cmy) * s, (z - cmz) * s));
+  const bot = [], top = []; for (let i = 0; i < n; i++) { bot.push(i); top.push(n + i); }
+  F.push(bot, top); for (let i = 0; i < n; i++) F.push([i, (i + 1) % n, n + (i + 1) % n, n + i]);
+  const cen = new CANNON.Vec3(0, 0, 0); for (const v of V) cen.vadd(v, cen); cen.scale(1 / V.length, cen);
+  for (const f of F) {   // face winding must be counter-clockwise seen from outside
+    const a = V[f[0]], b = V[f[1]], c = V[f[2]], nr = b.vsub(a).cross(c.vsub(a)), mid = new CANNON.Vec3(0, 0, 0);
+    for (const k of f) mid.vadd(V[k], mid); mid.scale(1 / f.length, mid);
+    if (nr.dot(mid.vsub(cen)) < 0) f.reverse(); }
+  return new CANNON.ConvexPolyhedron(V, F);
+}
 function YK(code) {
   const k = 'y' + code;
-  if (!B[k]) { B[k] = (b, p) => ysec(b, p, code); RAD[k] = 0.95; TOPH[k] = 0.9; PHY[k] = { cy:.45, sh:[['c', .4, .9, 0, .45, 0]].concat([0, 1, 2].map(i => { const L = YLEN[+code[i]], a = i * TAU / 3 + 0.5; return ['b', L / 2, .45, .25, Math.cos(a) * L / 2, .45, Math.sin(a) * L / 2, -a]; })) }; }   // the real outline: the core and the three wings, each a box turned to match
+  if (!B[k]) { B[k] = (b, p) => ysec(b, p, code); RAD[k] = 0.95; TOPH[k] = 0.9; PHY[k] = { cy:.45, sh:[['h', yHull(code), 0, .9]] }; }   // the core and the three wings as ONE convex prism (the hull of the Y outline), instead of a cylinder plus three boxes
   return k;
 }
 Object.assign(RAD, { gate:.35, person:.35, bin:.35, hydrant:.3, mailbox:.4, bollard:.15, bike:.95, scooter:.95, planter:.55, cafe:1.2, sandwich:.4, meter:.2, newsbox:.35, bags:.5, busstop:1.9, pot:.3, kiosk:1.3, dog:.45, stroller:.5, cart:.6, ped:.2 });
@@ -3294,11 +3317,12 @@ function settleCom(o) {   // once a mast has fallen over, its weight sits where 
   o.cx = c[0]; o.cy = c[1]; o.cz = c[2];
   b.updateMassProperties(); b.updateBoundingRadius(); b.aabbNeedsUpdate = true;
 }
+function hullArea(p) { let a = 0; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; a += p[i][0] * q[1] - q[0] * p[i][1]; } return Math.abs(a) / 2; }
 function makeBody(o) {
   if (o.chunk) materialize(o);
   const spec = o.phy || PHY[o.kind], s = o.phy ? 1 : o.ms;
   let vol = 0;
-  for (const sh of spec.sh) vol += sh[0] === 'b' ? 8 * sh[1] * sh[2] * sh[3] : sh[0] === 's' ? 4.18879 * sh[1] ** 3 : Math.PI * sh[1] * sh[1] * sh[2];
+  for (const sh of spec.sh) vol += sh[0] === 'b' ? 8 * sh[1] * sh[2] * sh[3] : sh[0] === 's' ? 4.18879 * sh[1] ** 3 : sh[0] === 'h' ? hullArea(sh[1]) * (sh[3] - sh[2]) : Math.PI * sh[1] * sh[1] * sh[2];
   const b = new CANNON.Body({ mass:Math.max(0.05, vol * s * s * s * DENS), material:o.vx ? matWheel : matObj });
   // a pole with an arm and a head is lopsided: its centre of mass is the volume-weighted centre of its parts, so that it rolls onto its arm instead of balancing on the pole
   let cmx = 0, cmy = spec.cy, cmz = 0, tcm = null;   // it stands bolted down on the symmetric centre; the true centre takes over once it has tipped over (see settleCom)
@@ -3315,6 +3339,7 @@ function makeBody(o) {
   qx.setFromAxisAngle(new CANNON.Vec3(1, 0, 0), -Math.PI / 2);   // cannon cylinders lie along z; stand them up
   for (const sh of spec.sh) {
     if (sh[0] === 'b') b.addShape(new CANNON.Box(new CANNON.Vec3(sh[1] * s, sh[2] * s, sh[3] * s)), new CANNON.Vec3((sh[4] - cmx) * s, (sh[5] - cmy) * s, (sh[6] - cmz) * s), sh[7] ? new CANNON.Quaternion().setFromEuler(0, sh[7], 0, 'XYZ') : undefined);   // sh[7]: optional yaw
+    else if (sh[0] === 'h') b.addShape(hullShape(sh[1], sh[2], sh[3], s, cmx, cmy, cmz));
     else if (sh[0] === 's') b.addShape(new CANNON.Sphere(sh[1] * s), new CANNON.Vec3((sh[2] - cmx) * s, (sh[3] - cmy) * s, (sh[4] - cmz) * s));
     else b.addShape(new CANNON.Cylinder(sh[1] * s, sh[1] * s, sh[2] * s, 14), new CANNON.Vec3((sh[3] - cmx) * s, (sh[4] - cmy) * s, (sh[5] - cmz) * s), qx);
   }
