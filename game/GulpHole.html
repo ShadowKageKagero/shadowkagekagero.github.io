@@ -3575,7 +3575,8 @@ const RIVC = [0x3ec6ff, 0xffb02e, 0x7dff6a, 0xb98cff, 0xff6b6b, 0x2ee6c8, 0xffe1
 S.rivals = []; S.ghosts = []; S.auto = false;
 const EAT_DIFF = 1.5;   // a hole even this much bigger (absolute, not a percentage) can swallow the smaller one, if it covers the other's whole opening
 function rivalSkill(L) {
-  return { spd:Math.min(1, 0.25 + 0.075 * L), grow:Math.min(1.3, 0.2 + 0.11 * L), big:Math.min(1, 0.3 + 0.1 * L), greed:Math.min(1, 0.25 + 0.12 * L), think:Math.max(0.25, 1.3 - 0.1 * L), eatGap:Math.max(0.4, 5.0 - 0.4 * L), flee:true, hunt:true, aggr:Math.min(0.5, 0.1 + 0.04 * L), pay:Math.min(1, 0.25 + 0.07 * L) };
+  const e = Math.max(0, L - 10);   // level 10 is where the old ceilings were; past it they keep sharpening (faster, bigger, quicker to decide, hungrier for the big stuff)
+  return { spd:Math.min(1, 0.25 + 0.075 * L), grow:Math.min(2.6, 0.2 + 0.11 * L + 0.05 * e), big:Math.min(1, 0.3 + 0.1 * L), greed:Math.min(1.15, 0.25 + 0.12 * L), think:Math.max(0.2, 1.3 - 0.1 * L), eatGap:Math.max(0.15, 5.0 - 0.4 * L), flee:true, hunt:true, aggr:Math.min(0.7, 0.1 + 0.04 * L), pay:Math.min(1.3, 0.25 + 0.07 * L), gcap:2.2 + 0.12 * e, scap:1 };
 }
 function clearRivals() {
   for (const r of S.rivals) { for (const m of r.meshes) scene.remove(m); r.label.remove(); }
@@ -3599,7 +3600,7 @@ function spawnRivals(L) {
     const meshes = [mask, pt, fl, rg, gl]; for (const m of meshes) scene.add(m);
     const label = document.createElement('div'); label.className = 'rlabel'; label.style.color = '#' + col.toString(16).padStart(6, '0'); fx.appendChild(label);
     const pk = Object.assign({}, sk);   // each hole has its own talent: some outgrow the rest and then go hunting the small ones
-    pk.grow = Math.min(2.2, sk.grow * rnd(0.55, 1.9)); pk.aggr = Math.min(0.7, sk.aggr * rnd(0.7, 1.9)); pk.spd = Math.min(1, sk.spd * rnd(0.9, 1.1));
+    pk.grow = Math.min(sk.gcap, sk.grow * rnd(0.55, 1.9)); pk.aggr = Math.min(0.7, sk.aggr * rnd(0.7, 1.9)); pk.spd = Math.min(sk.scap, sk.spd * rnd(0.9, 1.1));
     S.rivals.push({ i, name:RIVN[i], col, x:best[0], z:best[1], R:R0, tR:R0, grow:0, score:0, vx:0, vz:0, alive:true, sk:pk, tgt:null, cool:rnd(4, 10), chase:null, chaseT:0, tt:Math.random() * 0.5, scan:0, wx:best[0], wz:best[1], wt:0, meshes, label, gl, rg });
   }
 }
@@ -3671,8 +3672,9 @@ function rivalTarget(r) {
       const cr = 160 + q.R * 2;
       if (Math.hypot(x - q.x, z - q.z) < cr || (q.tgt && !q.tgt.hole && Math.hypot(x - q.tgt.x, z - q.tgt.z) < cr)) { val *= 0.15; break; }
     }
-    if (val > bv) { bv = val; best = c.bo; }
+    if (val > bv) { bv = val; best = c.bo; r.aim = (r.R > 55 && c.bo) ? { x, z, o:c.bo } : null; }
   }
+  if (!best) r.aim = null;
   return best;
 }
 function allHoles(except) {
@@ -3697,6 +3699,7 @@ function updateRivals(dt) {
         if (d < (h.R * 2.4 + r.R * 1.6 + 140) * fz) { dx += ex / d * (1 + 200 / d); dz += ez / d * (1 + 200 / d); fleeing = true; }
       }
     }
+    if (fleeing) r.chase = null;   // something bigger is near: no chasing now
     if (!fleeing) {
       r.tt -= dt;
       if (r.tt <= 0 || (r.tgt && !r.tgt.hole && (r.tgt.gone || r.tgt.state !== 'idle'))) {
@@ -3713,17 +3716,17 @@ function updateRivals(dt) {
         }
       }
       if (r.chase) {
-        const h = r.chase, hx = h.p ? S.hx : h.r.x, hz = h.p ? S.hz : h.r.z;
+        const h = r.chase, hx = h.p ? S.hx : h.r.x, hz = h.p ? S.hz : h.r.z, hR = h.p ? S.R : h.r.R;   // the size NOW: h.R is only what it was when the chase began
         r.chaseT -= dt;
         const cd = Math.hypot(hx - r.x, hz - r.z);
         if (cd < r.cBest - 2) { r.cBest = cd; r.cStall = 0; } else r.cStall += dt;   // not getting any closer: it is time to give up (a slow, steady approach does not count as stalling)
-        if (cd < r.R + h.R * 0.5) { r.cStall = Math.min(r.cStall, 0.5); r.chaseT = Math.max(r.chaseT, 2.5); }   // nearly on top of it: keep going until it is swallowed
-        if (r.chaseT <= 0 || (h.r && !h.r.alive) || cd > 1000 + r.R * 3 || r.cStall > (r.cBig ? 3 : 2.2) * (cd < r.R * 2.2 ? 2 : 1) || r.R < h.R + EAT_DIFF) { r.chase = null; r.cool = r.cBig ? rnd(3, 6) : rnd(9, 16); r.tt = 0; }
+        if (cd < r.R + hR * 0.5) { r.cStall = Math.min(r.cStall, 0.5); r.chaseT = Math.max(r.chaseT, 2.5); }   // nearly on top of it: keep going until it is swallowed
+        if (r.chaseT <= 0 || (h.r && !h.r.alive) || cd > 1000 + r.R * 3 || r.cStall > (r.cBig ? 3 : 2.2) * (cd < r.R * 2.2 ? 2 : 1) || r.R < hR + EAT_DIFF || (h.p && S.mode !== 'play')) { r.chase = null; r.cool = r.cBig ? rnd(3, 6) : rnd(9, 16); r.tt = 0; }
         else r.tgt = { hole:h };
       }
       let tx, tz;
       if (r.tgt && r.tgt.hole) { const h = r.tgt.hole; tx = h.p ? S.hx : h.r.x; tz = h.p ? S.hz : h.r.z; if (h.r && !h.r.alive) r.tgt = null; }
-      else if (r.tgt) { tx = r.tgt.x; tz = r.tgt.z; }
+      else if (r.tgt) { if (r.aim && r.aim.o === r.tgt) { tx = r.aim.x; tz = r.aim.z; } else { tx = r.tgt.x; tz = r.tgt.z; } }   // a big hole parks over the middle of the patch and takes the whole block, not just one building
       if (tx === undefined) {   // nothing to eat that fits: wander
         r.wt -= dt;
         if (r.wt <= 0 || Math.hypot(r.wx - r.x, r.wz - r.z) < 60) { r.wt = 4; r.wx = rnd(100, S.W - 100); r.wz = rnd(100, S.H - 100); }
@@ -3732,7 +3735,10 @@ function updateRivals(dt) {
       const ex = tx - r.x, ez = tz - r.z, d = Math.hypot(ex, ez) || 1;
       dx = ex / d; dz = ez / d;
     }
-    const m = Math.hypot(dx, dz) || 1, speed = (210 + r.R * 1.6) * 0.9 * sk.spd * ((r.tgt && !r.tgt.hole && Math.hypot(r.tgt.x - r.x, r.tgt.z - r.z) < r.R * 2.5) ? (r.phys ? 0.6 : 0.4) : 1), k = 1 - Math.exp(-8 * dt);
+    const m = Math.hypot(dx, dz) || 1, base = (210 + r.R * 1.6) * 0.9 * sk.spd;
+    let slow = 1;   // slow down near the target only as much as the dwell time asks: a big hole over small things can keep sweeping at full speed
+    if (r.tgt && !r.tgt.hole && Math.hypot(r.tgt.x - r.x, r.tgt.z - r.z) < r.R * 2.5) { const need = 0.25 + 0.9 * clamp((r.tgt.r || 5) / r.R, 0, 1); slow = r.phys ? 0.6 : clamp(r.R * 1.1 / (need * base), 0.4, 1); }
+    const speed = base * slow, k = 1 - Math.exp(-8 * dt);
     r.vx += (dx / m * speed - r.vx) * k; r.vz += (dz / m * speed - r.vz) * k;
     r.x = clamp(r.x + r.vx * dt, 0, S.W); r.z = clamp(r.z + r.vz * dt, 0, S.H);
     r.R += (r.tR - r.R) * (1 - Math.exp(-6 * dt));
