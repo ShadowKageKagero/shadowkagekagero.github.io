@@ -70,13 +70,13 @@ body {
 #zlabel { min-width: 3.2em; text-align: center; font-variant-numeric: tabular-nums; }
 #mapHead button { margin-left: 0; font: inherit; font-weight: 700; font-size: 13px; color: #16202a; background: var(--accent); border: 0; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
 #mapScroll { cursor: grab; touch-action: pan-x pan-y; overscroll-behavior: contain; flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; }
-#mapSvg { display: block; }
+#mapSvg { display: block; margin: 0 auto; }
 #mapSvg text { font-family: var(--font); font-weight: 700; font-size: 12px; fill: #e9eef2; paint-order: stroke; stroke: #0d1319; stroke-width: 3px; stroke-linejoin: round; }
 #mapSvg .hub text { font-size: 13px; fill: #fff; }
 #mapSvg .cur text { fill: #ffd23f; }
 #mapSvg .dst text { fill: #ff8fa3; }
 #streak { font-size: 12px; font-weight: 700; color: var(--accent); min-height: 15px; }
-#mute, #mapbtn, #titlemap { pointer-events: auto; background: none; border: 1px solid #ffffff40; color: var(--muted); border-radius: 6px; font: inherit; font-size: 12px; padding: 1px 8px; cursor: pointer; }
+#mute, #mapbtn { pointer-events: auto; background: none; border: 1px solid #ffffff40; color: var(--muted); border-radius: 6px; font: inherit; font-size: 12px; padding: 1px 8px; cursor: pointer; }
 .daybar { height: 5px; background: #ffffff1f; border-radius: 3px; overflow: hidden; }
 .daybar i { display: block; height: 100%; width: 0%; background: var(--accent); }
 .daylabels { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-top: -4px; }
@@ -129,7 +129,7 @@ button.main {
   font: inherit; font-weight: 900; font-size: 18px; letter-spacing: .06em; color: #16202a; background: var(--accent);
   border: 0; border-radius: 12px; padding: 14px 18px; cursor: pointer;
 }
-button.main:focus-visible, #mute:focus-visible, #mapbtn:focus-visible, #titlemap:focus-visible, #mapHead button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+button.main:focus-visible, #mute:focus-visible, #mapbtn:focus-visible, #mapHead button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .share-ov { z-index: 9; }
 #shareOv .card { background: #18212b; border: 1px solid #ffffff33; border-radius: 14px; padding: 18px; gap: 12px; }
 #shareOv h2 { margin: 0; font-size: 20px; font-weight: 900; }
@@ -202,7 +202,7 @@ button.main:disabled { opacity: .5; cursor: default; }
 </section>
 
 <section id="mapPanel" hidden>
-  <div id="mapHead"><b>路線図</b><span class="lg"><i style="background:#ffd23f"></i>いまの駅</span><span class="lg" id="lgdst"><i style="background:#ff8fa3"></i>客の行き先</span><span class="zoom"><button id="zout" type="button" aria-label="縮小">−</button><span id="zlabel">100%</span><button id="zin" type="button" aria-label="拡大">＋</button><button id="zfit" type="button">全体</button><button id="zbig" type="button">広げる</button></span><button id="mapclose" type="button">閉じる</button></div>
+  <div id="mapHead"><b>路線図</b><span class="lg" id="lgcur"><i style="background:#ffd23f"></i>いまの駅</span><span class="lg" id="lgdst"><i style="background:#ff8fa3"></i>客の行き先</span><span class="zoom"><button id="zout" type="button" aria-label="縮小">−</button><span id="zlabel">100%</span><button id="zin" type="button" aria-label="拡大">＋</button><button id="zfit" type="button">全体</button><button id="zbig" type="button">広げる</button></span><button id="mapclose" type="button">閉じる</button></div>
   <div id="mapScroll"></div>
 </section>
 
@@ -726,14 +726,16 @@ function rankOf(score) {
   function mapMark() {
     if (!mapBuilt) return;
     var gs = document.querySelectorAll('#mapSvg .st');
-    var dn = (cust && cust.dest) ? cust.dest.name : null;
+    var inGame = state !== 'title' && state !== 'ended';
+    var dn = inGame && cust && cust.dest ? cust.dest.name : null;
     for (var i = 0; i < gs.length; i++) {
       var n = gs[i].getAttribute('data-n'), ring = gs[i].querySelector('.ring');
-      var isCur = station && n === station.name, isDst = dn && n === dn;
+      var isCur = inGame && station && n === station.name, isDst = dn && n === dn;
       gs[i].classList.toggle('cur', !!isCur); gs[i].classList.toggle('dst', !!isDst && !isCur);
       ring.setAttribute('stroke', isCur ? '#ffd23f' : (isDst ? '#ff8fa3' : 'none'));
     }
     $('lgdst').style.opacity = dn ? 1 : 0.35;
+    $('lgcur').hidden = !inGame; $('lgdst').hidden = !inGame;
   }
   function centerMap() {
     var sc = $('mapScroll'), g = station && document.querySelector('#mapSvg .st[data-n="' + station.name + '"] .ring');
@@ -750,7 +752,8 @@ function rankOf(score) {
   }
   function openMap() {
     if (!mapBuilt) buildMap();
-    mapOpen = true; $('mapPanel').hidden = false; resizeView(); mapMark(); centerMap();
+    mapOpen = true; $('mapPanel').hidden = false; resizeView(); mapMark();
+    if (state === 'title' || state === 'ended') fitZoom(); else centerMap();
   }
   function closeMap() { mapOpen = false; $('mapPanel').hidden = true; resizeView(); }
   $('mapbtn').addEventListener('click', function () { if (mapOpen) closeMap(); else openMap(); });
