@@ -83,12 +83,15 @@ body {
 #hint { position: relative; z-index: 2; margin-top: auto; text-align: center; font-size: 13px; color: var(--muted); pointer-events: none; padding-bottom: env(safe-area-inset-bottom, 0px); }
 #bubble {
   position: fixed; left: 0; top: 0; z-index: 3; pointer-events: none;
-  background: #fff; color: #16202a; border-radius: 16px; padding: 8px 14px 10px; text-align: center;
+  background: var(--bb, #fff); color: #16202a; border-radius: 16px; padding: 8px 14px 10px; text-align: center;
   font-weight: 700; font-size: 15px; line-height: 1.25; box-shadow: 0 4px 14px rgba(0, 0, 0, .4);
   max-width: 220px; will-change: transform;
 }
 #bubble b { display: block; font-size: 22px; font-weight: 900; letter-spacing: .03em; }
-#bubble::after { content: ""; position: absolute; left: 50%; bottom: -9px; margin-left: -9px; border: 9px solid transparent; border-bottom: 0; border-top-color: #fff; }
+#bubble::after { content: ""; position: absolute; left: 50%; bottom: -9px; margin-left: -9px; border: 9px solid transparent; border-bottom: 0; border-top-color: var(--bb, #fff); }
+#bubble.hurry { --bb: #fff1c9; animation: shk .4s linear infinite; }
+#bubble.panic { --bb: #ffd0d0; animation-duration: .2s; }
+@keyframes shk { 0%, 100% { translate: 0 0; } 25% { translate: -2px 1px; } 75% { translate: 2px -1px; } }
 #bubble .bd { display: flex; justify-content: center; gap: 4px; margin: 3px 0 2px; flex-wrap: wrap; }
 #bubble .bd i { font-style: normal; font-size: 11px; font-weight: 900; color: #fff; padding: 2px 7px; border-radius: 999px; }
 #bubble .pat { height: 4px; border-radius: 2px; background: #dde3e8; margin-top: 6px; overflow: hidden; }
@@ -133,7 +136,7 @@ button.main:disabled { opacity: .5; cursor: default; }
 .big { font-size: 40px; font-weight: 900; font-variant-numeric: tabular-nums; }
 .tbl { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; font-size: 15px; font-variant-numeric: tabular-nums; }
 .tbl div:nth-child(even) { text-align: right; font-weight: 700; }
-@media (prefers-reduced-motion: reduce) { #banner { animation-duration: .01s; } .pop { animation-duration: 1.3s; } }
+@media (prefers-reduced-motion: reduce) { #bubble.hurry { animation: none; } #banner { animation-duration: .01s; } .pop { animation-duration: 1.3s; } }
 </style>
 
 <canvas id="stage"></canvas>
@@ -141,7 +144,7 @@ button.main:disabled { opacity: .5; cursor: default; }
   <div class="top">
     <div id="board"></div>
     <div class="stats">
-      <div id="clock">5:30 始発</div>
+      <div id="clock">6:00 始発</div>
       <div id="score">0</div>
       <div id="streak"></div>
       <div class="btns"><button id="mapbtn" type="button" hidden>路線図</button><button id="mute" type="button" aria-label="効果音の切り替え">♪ ON</button></div>
@@ -303,7 +306,7 @@ function pickDestVia(from, stairIdx) {
 }
 
 // ===== ランク =====
-const RANK_TH = [0, 500, 1400, 2400, 3600, 4800, 6000, 7200];
+const RANK_TH = [0, 500, 1400, 2400, 3600, 4300, 5400, 6000];
 const RANK_NAMES = ['E', 'D', 'C', 'B', 'A', 'S', 'SS', 'SSS'];
 const RANK_TEXT = ['研修中の駅員', '新人駅員', '一人前の駅員', '頼れる駅員', 'ベテラン駅員', '名物駅員', '駅長クラス', '札幌地下鉄マスター'];
 const REV_TEXT = ['ちょっと逆走ぎみ', '迷子をつくる達人', '方面違いの常連', '逆走案内係', '反対方向のプロ', '逆走の名人', '逆走の化身', '全員を反対ホームへ導く者'];
@@ -322,7 +325,7 @@ function rankOf(score) {
   if (typeof THREE === 'undefined') { $('start').textContent = '3Dの読み込みに失敗しました'; return; }
 
   var FONT = "'Zen Kaku Gothic New','Hiragino Sans','Yu Gothic',Meiryo,sans-serif";
-  var TOTAL = 60, START_MIN = 330, END_MIN = 1440, PER_STATION = 5;
+  var TOTAL = 60, START_MIN = 360, END_MIN = 1440, PER_STATION = 5;
   var STAIR_Z0 = -3.4, STEP_D = 0.55, STEP_H = 0.3, STEPS = 6, ZONE_Z = -1.7, STAND_Z = 3.2;
   var TARGET = new THREE.Vector3(0, 1.8, -0.5);
 
@@ -783,8 +786,8 @@ function rankOf(score) {
   function patienceNow() {
     var m = clockMin();
     var rush = (m >= 420 && m < 540) || (m >= 1020 && m < 1140);
-    var late = m >= 1320 || m < 390;
-    return rush ? 6.5 : (late ? 10.5 : 8.5);
+    var late = m >= 1320 || m < 420;
+    return (rush ? 6.5 : (late ? 10.5 : 8.5)) / 1.5;
   }
   function spawn() {
     var mesh = makeDoll();
@@ -927,13 +930,22 @@ function rankOf(score) {
       m.position.x += (0 - m.position.x) * k; m.position.z += (STAND_Z - m.position.z) * k; m.position.y += (0 - m.position.y) * k;
       if (Math.abs(m.position.x) + Math.abs(m.position.z - STAND_Z) + Math.abs(m.position.y) < 0.05) { m.position.set(0, 0, STAND_Z); c.state = 'wait'; }
     }
+    var uf = Math.max(0, (1 - Math.max(0, c.patience / c.maxP) - 0.15) / 0.85);
+    var bb = $('bubble'); bb.classList.toggle('hurry', uf > 0.45); bb.classList.toggle('panic', uf > 0.8);
     if (c.state === 'drag') {
       u.armL.rotation.z = 2.4; u.armR.rotation.z = -2.4;
       u.legL.rotation.x = Math.sin(c.t * 10) * 0.35; u.legR.rotation.x = -Math.sin(c.t * 10) * 0.35;
       m.rotation.z = Math.sin(c.t * 8) * 0.05;
     } else {
       restAnim(u); m.rotation.z = 0;
-      if (c.state === 'wait') m.position.y = Math.abs(Math.sin(c.t * 3)) * 0.05;
+      if (c.state === 'wait') {
+        var sp = 3 + uf * 13;
+        m.position.y = Math.abs(Math.sin(c.t * sp)) * (0.05 + uf * 0.2);
+        m.rotation.z = Math.sin(c.t * (6 + uf * 10)) * 0.08 * uf;
+        u.legL.rotation.x = Math.sin(c.t * sp) * 0.5 * uf; u.legR.rotation.x = -u.legL.rotation.x;
+        if (uf > 0.45) { u.armR.rotation.z = -(2.3 + Math.sin(c.t * 16) * 0.35); u.armL.rotation.x = Math.sin(c.t * sp) * 0.7; }
+        else if (uf > 0.2) { u.armL.rotation.x = Math.sin(c.t * sp) * 0.5 * uf; }
+      }
     }
     c.patience -= dt;
     var f = Math.max(0, c.patience / c.maxP);
