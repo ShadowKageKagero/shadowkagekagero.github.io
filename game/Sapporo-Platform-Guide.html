@@ -1,0 +1,1076 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Sapporo-Platform-Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+/* Layout: full-bleed 3D concourse behind a slim HUD; station nameplate top-left, clock and score top-right. Single look by choice (night concourse). */
+:root {
+  --bg: #161c24;
+  --panel: rgba(14, 20, 28, 0.82);
+  --ink: #f3f6f8;
+  --muted: #a3b2c1;
+  --accent: #ffd23f;
+  --good: #37d67a;
+  --bad: #ff5a5f;
+  --line-n: #00a040;
+  --line-t: #ff8a00;
+  --line-h: #1b9ad6;
+  --font: 'Zen Kaku Gothic New', 'Hiragino Sans', 'Yu Gothic', Meiryo, sans-serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 10px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#hud { position: relative; z-index: 2; pointer-events: none; display: flex; flex-direction: column; gap: 8px; }
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+#board {
+  display: flex; align-items: stretch; gap: 10px;
+  background: #f7f9fa; color: #16202a;
+  border-top: 6px solid var(--line-n);
+  padding: 6px 14px 6px 8px; min-width: 150px; max-width: 100%;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
+}
+#board .codes { display: flex; flex-direction: column; justify-content: center; gap: 3px; }
+#board .codes i {
+  font-style: normal; font-weight: 900; font-size: 12px; color: #fff; line-height: 1;
+  min-width: 34px; padding: 4px 6px; border-radius: 999px; text-align: center; font-variant-numeric: tabular-nums;
+}
+#board .nm { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+#board .kana { font-size: 11px; font-weight: 700; color: #51606e; letter-spacing: .08em; }
+#board .name { font-size: clamp(24px, 6.4vw, 34px); font-weight: 900; line-height: 1.1; letter-spacing: .04em; }
+.stats { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; background: var(--panel); padding: 6px 12px; border-radius: 10px; pointer-events: auto; }
+#clock { font-size: 13px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; letter-spacing: .06em; }
+#score { font-size: 30px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+#score.neg { color: var(--bad); }
+
+.btns { display: flex; gap: 6px; margin-top: 2px; }
+#mapPanel { position: fixed; left: 0; right: 0; bottom: 0; z-index: 7; height: var(--mh, 40vh); display: flex; flex-direction: column; background: #0d1319; border-top: 2px solid #ffffff33; padding-bottom: env(safe-area-inset-bottom, 0px); }
+#mapPanel[hidden] { display: none; }
+#mapHead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 6px max(16px, env(safe-area-inset-right, 0px)) 6px max(16px, env(safe-area-inset-left, 0px)); font-size: 13px; color: var(--muted); }
+#mapHead b { color: var(--ink); font-size: 14px; }
+#mapHead .lg { display: inline-flex; align-items: center; gap: 4px; }
+#mapHead .lg i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+#mapHead .zoom { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; }
+#mapHead .zoom button { margin-left: 0; background: #ffffff1f; color: var(--ink); padding: 6px 10px; }
+#zlabel { min-width: 3.2em; text-align: center; font-variant-numeric: tabular-nums; }
+#mapHead button { margin-left: 0; font: inherit; font-weight: 700; font-size: 13px; color: #16202a; background: var(--accent); border: 0; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+#mapScroll { cursor: grab; touch-action: pan-x pan-y; overscroll-behavior: contain; flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; }
+#mapSvg { display: block; }
+#mapSvg text { font-family: var(--font); font-weight: 700; font-size: 12px; fill: #e9eef2; paint-order: stroke; stroke: #0d1319; stroke-width: 3px; stroke-linejoin: round; }
+#mapSvg .hub text { font-size: 13px; fill: #fff; }
+#mapSvg .cur text { fill: #ffd23f; }
+#mapSvg .dst text { fill: #ff8fa3; }
+#streak { font-size: 12px; font-weight: 700; color: var(--accent); min-height: 15px; }
+#mute, #mapbtn, #titlemap { pointer-events: auto; background: none; border: 1px solid #ffffff40; color: var(--muted); border-radius: 6px; font: inherit; font-size: 12px; padding: 1px 8px; cursor: pointer; }
+.daybar { height: 5px; background: #ffffff1f; border-radius: 3px; overflow: hidden; }
+.daybar i { display: block; height: 100%; width: 0%; background: var(--accent); }
+.daylabels { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-top: -4px; }
+#hint { position: relative; z-index: 2; margin-top: auto; text-align: center; font-size: 13px; color: var(--muted); pointer-events: none; padding-bottom: env(safe-area-inset-bottom, 0px); }
+#bubble {
+  position: fixed; left: 0; top: 0; z-index: 3; pointer-events: none;
+  background: #fff; color: #16202a; border-radius: 16px; padding: 8px 14px 10px; text-align: center;
+  font-weight: 700; font-size: 15px; line-height: 1.25; box-shadow: 0 4px 14px rgba(0, 0, 0, .4);
+  max-width: 220px; will-change: transform;
+}
+#bubble b { display: block; font-size: 22px; font-weight: 900; letter-spacing: .03em; }
+#bubble::after { content: ""; position: absolute; left: 50%; bottom: -9px; margin-left: -9px; border: 9px solid transparent; border-bottom: 0; border-top-color: #fff; }
+#bubble .bd { display: flex; justify-content: center; gap: 4px; margin: 3px 0 2px; flex-wrap: wrap; }
+#bubble .bd i { font-style: normal; font-size: 11px; font-weight: 900; color: #fff; padding: 2px 7px; border-radius: 999px; }
+#bubble .pat { height: 4px; border-radius: 2px; background: #dde3e8; margin-top: 6px; overflow: hidden; }
+#bubble .pat i { display: block; height: 100%; width: 100%; background: var(--good); }
+#fx { position: fixed; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
+.pop { position: absolute; transform: translate(-50%, -50%); text-align: center; font-weight: 900; text-shadow: 0 2px 6px rgba(0, 0, 0, .7); animation: rise 1.3s ease-out forwards; white-space: nowrap; }
+.pop b { display: block; font-size: 30px; font-variant-numeric: tabular-nums; }
+.pop span { display: block; font-size: 14px; background: #000a; padding: 2px 8px; border-radius: 6px; }
+.pop.good { color: var(--good); }
+.pop.bad { color: var(--bad); }
+.pop.mid { color: #f2b134; }
+@keyframes rise { 0% { opacity: 0; margin-top: 10px; } 12% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; margin-top: -50px; } }
+#banner {
+  position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  background: transparent; pointer-events: none; animation: bn 1.3s ease both; text-shadow: 0 2px 10px #000;
+}
+#banner small { font-size: 15px; color: var(--muted); letter-spacing: .2em; }
+#banner b { font-size: clamp(38px, 11vw, 72px); font-weight: 900; letter-spacing: .06em; }
+#banner span { font-size: 14px; color: var(--accent); }
+@keyframes bn { 0% { opacity: 0; } 15% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+.overlay {
+  position: fixed; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center;
+  background: #0b1016e6; padding: 16px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px));
+  overflow-y: auto;
+}
+.card { width: 100%; max-width: 460px; margin: auto; display: flex; flex-direction: column; gap: 14px; }
+.eyebrow { font-size: 13px; letter-spacing: .24em; color: var(--muted); }
+h1 { margin: 0; font-size: clamp(36px, 10vw, 54px); font-weight: 900; letter-spacing: .04em; line-height: 1.1; text-wrap: balance; }
+.linebar { display: flex; height: 6px; gap: 3px; }
+.linebar i { flex: 1; border-radius: 3px; }
+.rules { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.55; }
+.note { font-size: 12px; color: var(--muted); line-height: 1.6; margin: 0; }
+button.main {
+  font: inherit; font-weight: 900; font-size: 18px; letter-spacing: .06em; color: #16202a; background: var(--accent);
+  border: 0; border-radius: 12px; padding: 14px 18px; cursor: pointer;
+}
+button.main:focus-visible, #mute:focus-visible, #mapbtn:focus-visible, #titlemap:focus-visible, #mapHead button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+button.alt { font: inherit; font-weight: 700; font-size: 15px; color: var(--ink); background: transparent; border: 1px solid #ffffff55; border-radius: 12px; padding: 11px 16px; cursor: pointer; }
+button.main:disabled { opacity: .5; cursor: default; }
+.rank { font-size: clamp(54px, 17vw, 96px); font-weight: 900; line-height: 1; letter-spacing: .02em; }
+.rank-text { font-size: 17px; font-weight: 700; }
+.big { font-size: 40px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.tbl { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; font-size: 15px; font-variant-numeric: tabular-nums; }
+.tbl div:nth-child(even) { text-align: right; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { #banner { animation-duration: .01s; } .pop { animation-duration: 1.3s; } }
+</style>
+
+<canvas id="stage"></canvas>
+<main id="hud">
+  <div class="top">
+    <div id="board"></div>
+    <div class="stats">
+      <div id="clock">5:30 始発</div>
+      <div id="score">0</div>
+      <div id="streak"></div>
+      <div class="btns"><button id="mapbtn" type="button" hidden>路線図</button><button id="mute" type="button" aria-label="効果音の切り替え">♪ ON</button></div>
+    </div>
+  </div>
+  <div class="daybar"><i id="dayfill"></i></div>
+  <div class="daylabels"><span>始発 5:30</span><span>終電 24:00</span></div>
+</main>
+<div id="bubble" hidden></div>
+<div id="fx"></div>
+<p id="hint">客をドラッグして、行き先の方面の階段へ</p>
+
+<section id="title" class="overlay">
+  <div class="card">
+    <div class="eyebrow">札幌市営地下鉄 乗り場案内ゲーム</div>
+    <h1>ホームへ<br>ご案内</h1>
+    <div class="linebar"><i style="background:var(--line-n)"></i><i style="background:var(--line-t)"></i><i style="background:var(--line-h)"></i></div>
+    <ol class="rules">
+      <li>お客さんが列をつくって次々に来ます。先頭の客がふきだしで行き先を言います。</li>
+      <li>客をドラッグして、行き先に向かう方面の階段へ。</li>
+      <li>他の路線への移動は大通で乗り換えです。迷ったら右上の「路線図」。見ている間もゲームは止まりません。</li>
+      <li>始発から終電まで。正解で加点（案内が早いほど高得点）、大通乗り換えで着く遠回りは 0点、方面違いは −100、待たせすぎは −50。</li>
+    </ol>
+    <p class="note">行き先は実際の乗車人員の割合で決まります（札幌市交通局 令和5年度・1日平均）。大通とさっぽろの客は多め。終点付近の駅は出題されません。スコアが負になると「天邪鬼」ランクです。</p>
+    <button id="start" class="main" type="button" disabled>準備中…</button>
+    <button id="titlemap" class="alt" type="button">路線図を見る</button>
+  </div>
+</section>
+
+<section id="result" class="overlay" hidden>
+  <div class="card">
+    <div class="eyebrow">終電です。おつかれさまでした</div>
+    <div id="rankBig" class="rank">E</div>
+    <div id="rankText" class="rank-text"></div>
+    <div id="finalScore" class="big">0</div>
+    <div class="tbl" id="tbl"></div>
+    <button id="again" class="main" type="button">もう一度、始発から</button>
+  </div>
+</section>
+
+<section id="mapPanel" hidden>
+  <div id="mapHead"><b>路線図</b><span class="lg"><i style="background:#ffd23f"></i>いまの駅</span><span class="lg" id="lgdst"><i style="background:#ff8fa3"></i>客の行き先</span><span class="zoom"><button id="zout" type="button" aria-label="縮小">−</button><span id="zlabel">100%</span><button id="zin" type="button" aria-label="拡大">＋</button><button id="zfit" type="button">全体</button><button id="zbig" type="button">広げる</button></span><button id="mapclose" type="button">閉じる</button></div>
+  <div id="mapScroll"></div>
+</section>
+
+<script>// ===== 路線・駅データ（札幌市交通局 令和5年度(2023) 駅別乗車人員 1日平均） =====
+const LINES = {
+  N: { key: 'N', name: '南北線', color: '#00a040', ends: ['麻生', '真駒内'], st: [
+    ['麻生','あさぶ',18778],['北34条','きたさんじゅうよじょう',6890],['北24条','きたにじゅうよじょう',13539],
+    ['北18条','きたじゅうはちじょう',7177],['北12条','きたじゅうにじょう',5512],['さっぽろ','さっぽろ',49612],
+    ['大通','おおどおり',42128],['すすきの','すすきの',16416],['中島公園','なかじまこうえん',9409],
+    ['幌平橋','ほろひらばし',4989],['中の島','なかのしま',5665],['平岸','ひらぎし',8150],
+    ['南平岸','みなみひらぎし',7421],['澄川','すみかわ',9374],['自衛隊前','じえいたいまえ',3122],['真駒内','まこまない',11184]
+  ]},
+  T: { key: 'T', name: '東西線', color: '#ff8a00', ends: ['宮の沢', '新さっぽろ'], st: [
+    ['宮の沢','みやのさわ',14865],['発寒南','はっさむみなみ',9210],['琴似','ことに',14343],
+    ['二十四軒','にじゅうよんけん',6797],['西28丁目','にしにじゅうはっちょうめ',10282],['円山公園','まるやまこうえん',14640],
+    ['西18丁目','にしじゅうはっちょうめ',15909],['西11丁目','にしじゅういっちょうめ',15466],['大通','おおどおり',21563],
+    ['バスセンター前','ばすせんたーまえ',10048],['菊水','きくすい',10984],['東札幌','ひがしさっぽろ',11273],
+    ['白石','しろいし',13707],['南郷7丁目','なんごうななちょうめ',10794],['南郷13丁目','なんごうじゅうさんちょうめ',7823],
+    ['南郷18丁目','なんごうじゅうはっちょうめ',10468],['大谷地','おおやち',12432],['ひばりが丘','ひばりがおか',5243],
+    ['新さっぽろ','しんさっぽろ',21653]
+  ]},
+  H: { key: 'H', name: '東豊線', color: '#1b9ad6', ends: ['栄町', '福住'], st: [
+    ['栄町','さかえまち',8027],['新道東','しんみちひがし',7446],['元町','もとまち',9176],
+    ['環状通東','かんじょうどおりひがし',8435],['東区役所前','ひがしくやくしょまえ',8258],['北13条東','きたじゅうさんじょうひがし',3917],
+    ['さっぽろ','さっぽろ',28543],['大通','おおどおり',15445],['豊水すすきの','ほうすいすすきの',7954],
+    ['学園前','がくえんまえ',9336],['豊平公園','とよひらこうえん',5756],['美園','みその',5392],
+    ['月寒中央','つきさむちゅうおう',9045],['福住','ふくずみ',13819]
+  ]}
+};
+const LINE_ORDER = ['N', 'T', 'H'];
+const STATIONS = {};
+for (const k of LINE_ORDER) {
+  LINES[k].st.forEach((s, i) => {
+    const [name, kana, r] = s;
+    const st = STATIONS[name] || (STATIONS[name] = { name, kana, total: 0, lines: {} });
+    st.total += r;
+    st.lines[k] = i;
+  });
+}
+const ODORI = STATIONS['大通'];
+
+// 各路線の両端2駅以内は出題駅から除外
+function nearEnd(k, i) { const n = LINES[k].st.length; return i < 2 || i >= n - 2; }
+const ORIGINS = Object.values(STATIONS).filter(st => Object.keys(st.lines).every(k => !nearEnd(k, st.lines[k])));
+const ALL_STATIONS = Object.values(STATIONS);
+
+function weightedPick(list, exclude) {
+  const pool = exclude ? list.filter(s => s !== exclude) : list;
+  let sum = 0; for (const s of pool) sum += s.total;
+  let r = Math.random() * sum;
+  for (const s of pool) { r -= s.total; if (r <= 0) return s; }
+  return pool[pool.length - 1];
+}
+
+// その駅にある階段（路線ごとに2方向）。大通は6、さっぽろは4、他は2
+function stairsFor(st) {
+  const list = [];
+  for (const k of LINE_ORDER) {
+    if (!(k in st.lines)) continue;
+    [-1, 1].forEach(d => list.push({ line: k, dir: d, term: LINES[k].ends[d < 0 ? 0 : 1] }));
+  }
+  return list;
+}
+
+// 正解の階段（インデックス配列）。直通できれば直通、無理なら大通方面
+function correctStairs(from, to) {
+  const stairs = stairsFor(from);
+  const direct = [];
+  stairs.forEach((s, i) => {
+    if (s.line in to.lines && Math.sign(to.lines[s.line] - from.lines[s.line]) === s.dir) direct.push(i);
+  });
+  if (direct.length) return direct;
+  const via = [];
+  stairs.forEach((s, i) => {
+    if (Math.sign(ODORI.lines[s.line] - from.lines[s.line]) === s.dir) via.push(i);
+  });
+  return via;
+}
+
+// 遠回りだが大通乗り換えで着く階段（0点）。同じ路線の逆走は含めない
+function okayStairs(from, to, correct) {
+  const res = [];
+  if (from === ODORI) return res;
+  stairsFor(from).forEach((s, i) => {
+    if (correct.includes(i) || (s.line in to.lines)) return;
+    if (Math.sign(ODORI.lines[s.line] - from.lines[s.line]) === s.dir) res.push(i);
+  });
+  return res;
+}
+
+// 行き先の抽選：基準は駅別乗車人員。ただし方面ごとの合計が偏らないよう、客が少ない方面（駅数の少ない側）を厚めに補正する
+function pickDest(from) {
+  const info = ALL_STATIONS.filter(s => s !== from).map(s => ({ s, w: s.total, c: correctStairs(from, s) }));
+  const S = {};
+  info.forEach(o => o.c.forEach(i => { S[i] = (S[i] || 0) + o.w / o.c.length; }));
+  let sum = 0;
+  info.forEach(o => {
+    const m = o.c.reduce((a, i) => a + Math.pow(S[i], -0.75), 0) / o.c.length;
+    o.ww = o.w * m; sum += o.ww;
+  });
+  let r = Math.random() * sum;
+  for (const o of info) { r -= o.ww; if (r <= 0) return o.s; }
+  return info[info.length - 1].s;
+}
+
+// 駅数の少ない方面の階段（その駅から行ける駅の数が最小の階段）と、その方面行きの抽選
+function minorityStair(from) {
+  const cnt = {};
+  ALL_STATIONS.forEach(s => { if (s !== from) correctStairs(from, s).forEach(i => { cnt[i] = (cnt[i] || 0) + 1; }); });
+  let best = -1, bc = 1e9;
+  Object.keys(cnt).forEach(k => { if (cnt[k] < bc || (cnt[k] === bc && Math.random() < 0.5)) { bc = cnt[k]; best = +k; } });
+  return best;
+}
+function pickDestVia(from, stairIdx) {
+  const pool = ALL_STATIONS.filter(s => s !== from && correctStairs(from, s).includes(stairIdx));
+  return pool.length ? weightedPick(pool) : pickDest(from);
+}
+
+// ===== ランク =====
+const RANK_TH = [0, 800, 2000, 3500, 5000, 6500, 8000, 9500];
+const RANK_NAMES = ['E', 'D', 'C', 'B', 'A', 'S', 'SS', 'SSS'];
+const RANK_TEXT = ['研修中の駅員', '新人駅員', '一人前の駅員', '頼れる駅員', 'ベテラン駅員', '名物駅員', '駅長クラス', '札幌地下鉄マスター'];
+const REV_TEXT = ['ちょっと逆走ぎみ', '迷子をつくる達人', '方面違いの常連', '逆走案内係', '反対方向のプロ', '逆走の名人', '逆走の化身', '全員を反対ホームへ導く者'];
+function rankOf(score) {
+  const a = Math.abs(score);
+  let i = 0;
+  for (let k = 0; k < RANK_TH.length; k++) if (a >= RANK_TH[k]) i = k;
+  const rev = score < 0;
+  return { name: (rev ? '天邪鬼' : '') + RANK_NAMES[i], tier: i, rev, text: (rev ? REV_TEXT : RANK_TEXT)[i] };
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  if (typeof THREE === 'undefined') { $('start').textContent = '3Dの読み込みに失敗しました'; return; }
+
+  var FONT = "'Zen Kaku Gothic New','Hiragino Sans','Yu Gothic',Meiryo,sans-serif";
+  var TOTAL = 60, START_MIN = 330, END_MIN = 1440, PER_STATION = 5;
+  var STAIR_Z0 = -3.4, STEP_D = 0.55, STEP_H = 0.3, STEPS = 6, ZONE_Z = -1.7, STAND_Z = 3.2;
+  var TARGET = new THREE.Vector3(0, 1.8, -0.5);
+
+  // ---------- three.js ----------
+  var stage = $('stage');
+  var renderer = new THREE.WebGLRenderer({ canvas: stage, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x161c24);
+  var camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x7d8a99, 0.55));
+  var sun = new THREE.DirectionalLight(0xffffff, 0.5);
+  sun.position.set(4, 10, 8);
+  scene.add(sun);
+
+  function lam(c) { return new THREE.MeshLambertMaterial({ color: c, flatShading: true }); }
+
+  // floor with tile grid
+  (function () {
+    var c = document.createElement('canvas'); c.width = c.height = 128;
+    var x = c.getContext('2d');
+    x.fillStyle = '#cdd5dc'; x.fillRect(0, 0, 128, 128);
+    x.strokeStyle = '#aeb9c3'; x.lineWidth = 4; x.strokeRect(0, 0, 128, 128);
+    var t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(40, 7); t.anisotropy = 4;
+    var floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 14), new THREE.MeshLambertMaterial({ map: t }));
+    floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, STAIR_Z0 + 7);
+    scene.add(floor);
+    var wallLow = new THREE.Mesh(new THREE.BoxGeometry(80, 3.4, 0.4), lam(0x1d242c));
+    wallLow.position.set(0, -1.7, STAIR_Z0 - STEP_D * STEPS - 0.3);
+    scene.add(wallLow);
+    var wallUp = new THREE.Mesh(new THREE.BoxGeometry(80, 8, 0.4), lam(0xe3e9ee));
+    wallUp.position.set(0, 4, STAIR_Z0 - STEP_D * STEPS - 0.3);
+    scene.add(wallUp);
+    var band = new THREE.Mesh(new THREE.BoxGeometry(80, 0.35, 0.45), lam(0x5d6b79));
+    band.position.set(0, 5.6, STAIR_Z0 - STEP_D * STEPS - 0.28);
+    scene.add(band);
+  })();
+
+  // ---------- stairs + signs ----------
+  var stairGroup = new THREE.Group(); scene.add(stairGroup);
+  var cols = [];       // {mesh, flash}
+  var layout = { n: 2, sw: 3, total: 6.2, xs: [] };
+
+  function disposeGroup(g) {
+    g.traverse(function (o) {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); }
+    });
+    while (g.children.length) g.remove(g.children[0]);
+  }
+
+  function signTexture(line, term) {
+    var c = document.createElement('canvas'); c.width = 256; c.height = 320;
+    var x = c.getContext('2d');
+    x.fillStyle = '#f7f9fa'; x.fillRect(0, 0, 256, 320);
+    x.fillStyle = line.color; x.fillRect(0, 0, 256, 64);
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillStyle = '#fff'; x.font = '900 38px ' + FONT; x.fillText(line.name, 128, 34);
+    x.fillStyle = '#16202a';
+    var fs = Math.min(84, 236 / term.length);
+    x.font = '900 ' + fs + 'px ' + FONT; x.fillText(term, 128, 142);
+    x.font = '700 44px ' + FONT; x.fillText('方面', 128, 222);
+    x.fillStyle = line.color;
+    x.beginPath(); x.moveTo(96, 262); x.lineTo(160, 262); x.lineTo(128, 302); x.closePath(); x.fill();
+    x.strokeStyle = line.color; x.lineWidth = 8; x.strokeRect(4, 4, 248, 312);
+    var t = new THREE.CanvasTexture(c); t.anisotropy = 4;
+    return t;
+  }
+
+  function buildStairs(stairs) {
+    disposeGroup(stairGroup); cols.length = 0;
+    var n = stairs.length;
+    var sw = n <= 2 ? 3.0 : (n <= 4 ? 2.1 : 1.5), gap = 0.2;
+    var total = n * sw + (n - 1) * gap;
+    layout = { n: n, sw: sw, gap: gap, total: total, xs: [] };
+    var treadMat = [lam(0x98a3ad), lam(0x88939d)];
+    var nosingMat = new THREE.MeshBasicMaterial({ color: 0xe8c547 });
+    var wallZ = STAIR_Z0 - STEP_D * STEPS - 0.1;
+    // floor beside the stair block
+    var sideW = 40, sideD = STEP_D * STEPS + 0.2;
+    [-1, 1].forEach(function (s) {
+      var m = new THREE.Mesh(new THREE.BoxGeometry(sideW, 0.3, sideD), lam(0xbcc5cd));
+      m.position.set(s * (total / 2 + sideW / 2), -0.15, STAIR_Z0 - sideD / 2 + 0.01);
+      stairGroup.add(m);
+    });
+    for (var i = 0; i < n; i++) {
+      var x0 = -total / 2 + sw / 2 + i * (sw + gap);
+      layout.xs.push(x0);
+      var line = LINES[stairs[i].line];
+      for (var j = 0; j < STEPS; j++) {
+        var top = -STEP_H * (j + 1);
+        var tread = new THREE.Mesh(new THREE.BoxGeometry(sw, STEP_H + 0.02, STEP_D), treadMat[j % 2]);
+        tread.position.set(x0, top - STEP_H / 2, STAIR_Z0 - STEP_D * (j + 0.5));
+        stairGroup.add(tread);
+        var nosing = new THREE.Mesh(new THREE.BoxGeometry(sw, 0.03, 0.07), nosingMat);
+        nosing.position.set(x0, top + 0.016, STAIR_Z0 - STEP_D * j - 0.04);
+        stairGroup.add(nosing);
+      }
+      // platform light at the foot of each stair
+      var glow = new THREE.Mesh(new THREE.PlaneGeometry(sw * 0.8, 0.28), new THREE.MeshBasicMaterial({ color: line.color }));
+      glow.position.set(x0, -2.2, wallZ + 0.12);
+      stairGroup.add(glow);
+      // sign
+      var sg = sw * 1.0, sh = sg * 1.25;
+      var sign = new THREE.Mesh(new THREE.PlaneGeometry(sg, sh), new THREE.MeshBasicMaterial({ map: signTexture(line, stairs[i].term) }));
+      sign.position.set(x0, 3.2 + sh / 2, STAIR_Z0 - 0.35);
+      stairGroup.add(sign);
+      var rodMat = new THREE.MeshBasicMaterial({ color: 0x55606b });
+      [-1, 1].forEach(function (s) {
+        var rod = new THREE.Mesh(new THREE.BoxGeometry(0.04, 3, 0.04), rodMat);
+        rod.position.set(x0 + s * sg * 0.38, 3.2 + sh + 1.5, STAIR_Z0 - 0.35);
+        stairGroup.add(rod);
+      });
+      // drop-zone highlight
+      var hm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false });
+      var hl = new THREE.Mesh(new THREE.PlaneGeometry(sw + gap, ZONE_Z - STAIR_Z0 + 0.2), hm);
+      hl.rotation.x = -Math.PI / 2;
+      hl.position.set(x0, 0.03, (STAIR_Z0 + ZONE_Z) / 2 + 0.1);
+      stairGroup.add(hl);
+      cols.push({ mat: hm, flash: 0, flashColor: 0xffffff });
+    }
+    // dividers
+    var divMat = lam(0x6b7782);
+    for (var d = 0; d <= n; d++) {
+      var dx = -total / 2 - gap / 2 + d * (sw + gap);
+      if (d === 0) dx = -total / 2 - gap / 2; else if (d === n) dx = total / 2 + gap / 2; else dx = -total / 2 + d * sw + (d - 0.5) * gap;
+      var dv = new THREE.Mesh(new THREE.BoxGeometry(gap * 0.9, 2.7, STEP_D * STEPS + 0.1), divMat);
+      dv.position.set(dx, -0.6, STAIR_Z0 - STEP_D * STEPS / 2);
+      stairGroup.add(dv);
+      var rail = new THREE.Mesh(new THREE.BoxGeometry(gap * 0.9, 0.12, STEP_D * STEPS + 0.1), lam(0xc9d1d8));
+      rail.position.set(dx, 0.78, STAIR_Z0 - STEP_D * STEPS / 2);
+      stairGroup.add(rail);
+    }
+    fit();
+  }
+
+  function fit() {
+    var w = window.innerWidth, h = VH;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    var tv = Math.tan(camera.fov * Math.PI / 360), th = tv * camera.aspect;
+    var halfW = layout.total / 2 + 1.1;
+    var D = Math.min(Math.max(halfW / th, 5.8 / tv), 70);
+    var pitch = 0.48;
+    camera.position.set(0, TARGET.y + D * Math.sin(pitch), TARGET.z + D * Math.cos(pitch));
+    camera.updateProjectionMatrix();
+    camera.lookAt(TARGET);
+    camera.updateMatrixWorld();
+  }
+  window.addEventListener('resize', function () { resizeView(); });
+
+  // ---------- doll ----------
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function makeDoll() {
+    var g = new THREE.Group();
+    var skin = pick([0xf2c9a5, 0xe8b894, 0xf7d6b8, 0xd9a37e]);
+    var cloth = pick([0x3b6ea5, 0xc0453d, 0x4a8f5d, 0x7a5aa6, 0xd9a233, 0x2f3b4a, 0x8c5b3c, 0x2f8f9d]);
+    var pants = pick([0x2b2f3a, 0x3a3f4d, 0x5a4a3a, 0x26405e]);
+    var hairC = pick([0x2a2118, 0x4b3320, 0x151515, 0x8a6a3a, 0xb0b0b0]);
+    var user = {};
+    var torso = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 0.95, 8), lam(cloth));
+    torso.position.y = 1.07; g.add(torso);
+    function limb(x, y, rt, rb, len, color) {
+      var pv = new THREE.Group(); pv.position.set(x, y, 0);
+      var m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, len, 6), lam(color));
+      m.position.y = -len / 2; pv.add(m); g.add(pv); return pv;
+    }
+    user.legL = limb(-0.2, 0.62, 0.17, 0.15, 0.62, pants);
+    user.legR = limb(0.2, 0.62, 0.17, 0.15, 0.62, pants);
+    user.armL = limb(-0.56, 1.45, 0.12, 0.11, 0.72, cloth);
+    user.armR = limb(0.56, 1.45, 0.12, 0.11, 0.72, cloth);
+    [user.armL, user.armR].forEach(function (a) {
+      var hand = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 5), lam(skin)); hand.position.y = -0.74; a.add(hand);
+    });
+    var head = new THREE.Mesh(new THREE.SphereGeometry(0.44, 10, 8), lam(skin));
+    head.position.y = 2.0; g.add(head);
+    var eyeM = new THREE.MeshBasicMaterial({ color: 0x1a1a1a });
+    [-0.15, 0.15].forEach(function (ex) {
+      var e = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 5), eyeM); e.position.set(ex, 2.03, 0.4); g.add(e);
+    });
+    var kind = pick(['hair', 'hair', 'beanie', 'cap']);
+    if (kind === 'hair') {
+      var hr = new THREE.Mesh(new THREE.SphereGeometry(0.47, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), lam(hairC));
+      hr.position.y = 2.02; g.add(hr);
+    } else if (kind === 'beanie') {
+      var bc = pick([0xd33f49, 0x2a6f97, 0xf2b134]);
+      var bn = new THREE.Mesh(new THREE.SphereGeometry(0.48, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), lam(bc));
+      bn.position.y = 2.06; g.add(bn);
+      var pom = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 5), lam(0xffffff)); pom.position.y = 2.55; g.add(pom);
+    } else {
+      var cp = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.46, 0.22, 8), lam(pick([0x1f3a5f, 0x2b2b2b, 0x7b2d26])));
+      cp.position.y = 2.38; g.add(cp);
+      var br = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.3), lam(0x222222)); br.position.set(0, 2.3, 0.42); g.add(br);
+    }
+    var scarf = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.1, 6, 12), lam(pick([0xe25a5a, 0xf0e2c0, 0x4aa3a0, 0xffffff])));
+    scarf.rotation.x = Math.PI / 2; scarf.position.y = 1.6; g.add(scarf);
+    var bag = Math.random();
+    if (bag < 0.4) {
+      var bp = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.8, 0.28), lam(pick([0x37474f, 0xb23a48, 0x1f6f78])));
+      bp.position.set(0, 1.15, -0.45); g.add(bp);
+    } else if (bag < 0.7) {
+      var sc = new THREE.Group();
+      var sb = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.78, 0.3), lam(pick([0x6a4c93, 0x2d6a4f, 0xc8553d])));
+      sb.position.y = 0.4; sc.add(sb);
+      var sh = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.3, 0.06), lam(0x222222)); sh.position.y = 0.92; sc.add(sh);
+      sc.position.set(0.95, 0, 0.1); g.add(sc);
+    }
+    var sd = new THREE.Mesh(new THREE.CircleGeometry(0.6, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25 }));
+    sd.rotation.x = -Math.PI / 2; sd.position.y = 0.02; g.add(sd);
+    user.shadow = sd;
+    g.userData = user;
+    g.scale.setScalar(1.08);
+    return g;
+  }
+  function disposeDoll(g) { scene.remove(g); g.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
+
+  // ---------- game state ----------
+  var state = 'title', gt = 0, elapsed = 0;
+  var score = 0, streak = 0, bestStreak = 0, okN = 0, ngN = 0, toN = 0, altN = 0, served = 0;
+  var station = null, stairs = [], cust = null, Q = [], going = [], nextArrive = 0, bannerUntil = 0, pendingSwitch = false, switchAt = 0, hover = -1;
+  var muted = false, ac = null;
+
+  function sfx(kind) {
+    if (muted) return;
+    try {
+      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      var seq = kind === 'ok' ? [[880, 0, .09], [1320, .09, .14]] : kind === 'ng' ? [[220, 0, .16], [150, .14, .22]] : kind === 'to' ? [[330, 0, .12], [260, .12, .18]] : [[660, 0, .06]];
+      seq.forEach(function (s) {
+        var o = ac.createOscillator(), gn = ac.createGain();
+        o.type = kind === 'ng' ? 'sawtooth' : 'sine'; o.frequency.value = s[0];
+        gn.gain.setValueAtTime(0.0001, ac.currentTime + s[1]);
+        gn.gain.exponentialRampToValueAtTime(0.09, ac.currentTime + s[1] + 0.02);
+        gn.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + s[1] + s[2]);
+        o.connect(gn); gn.connect(ac.destination); o.start(ac.currentTime + s[1]); o.stop(ac.currentTime + s[1] + s[2] + 0.05);
+      });
+    } catch (e) {}
+  }
+  $('mute').addEventListener('click', function () { muted = !muted; this.textContent = muted ? '♪ OFF' : '♪ ON'; });
+
+  // ---------- 路線図（交差する簡易路線図） ----------
+  var mapZoom = 1, mapW = 0, mapH = 0, mapBig = false, MAPX = {}, mapBuilt = false, VH = window.innerHeight, mapOpen = false;
+  // 札幌市営地下鉄 路線図（公式の路線図の形に合わせた概略座標。駅順に並べてある）
+  var MAP_A = {
+    N: [[785,170],[808,258],[828,373],[845,468],[862,558],[893,652],[908,727],[902,782],[918,862],[927,964],[969,997],[1030,1030],[1060,1122],[1028,1235],[1002,1381],[948,1550]],
+    T: [[242,375],[348,468],[474,546],[555,606],[565,726],[607,782],[700,766],[797,746],[908,727],[980,712],[1078,770],[1177,826],[1272,892],[1411,968],[1510,1021],[1619,1083],[1776,1114],[1878,1062],[1957,993]],
+    H: [[1027,99],[1046,203],[1066,322],[1089,467],[1011,516],[921,530],[0,0],[0,0],[936,796],[1040,877],[1104,943],[1183,1012],[1286,1094],[1347,1196]]
+  };
+  function mapCoords() {
+    var K = 0.9, P = {}, OFF = 12;
+    MAP_A.H[6] = [MAP_A.N[5][0] + OFF / K, MAP_A.N[5][1] - 3 / K];
+    MAP_A.H[7] = [MAP_A.N[6][0] + OFF / K, MAP_A.N[6][1] - 3 / K];
+    LINE_ORDER.forEach(function (k) { P[k] = MAP_A[k].map(function (p) { return [p[0] * K, p[1] * K]; }); });
+    var minx = 1e9, miny = 1e9, maxx = -1e9, maxy = -1e9;
+    LINE_ORDER.forEach(function (k) { P[k].forEach(function (p) { minx = Math.min(minx, p[0]); maxx = Math.max(maxx, p[0]); miny = Math.min(miny, p[1]); maxy = Math.max(maxy, p[1]); }); });
+    var mx = 110, my = 80;
+    LINE_ORDER.forEach(function (k) { P[k].forEach(function (p) { p[0] += mx - minx; p[1] += my - miny; }); });
+    P.W = maxx - minx + mx * 2; P.Hh = maxy - miny + my * 2;
+    return P;
+  }
+  function buildMap() {
+    var P = mapCoords(), NS = 'http://www.w3.org/2000/svg', FS = 12;
+    var W = Math.round(P.W), Hh = Math.round(P.Hh); mapW = W; mapH = Hh; var segs = [], dots = [], boxes = [];
+    var svg = '<svg id="mapSvg" xmlns="' + NS + '" width="' + Math.round(W * mapZoom) + '" height="' + Math.round(Hh * mapZoom) + '" viewBox="0 0 ' + W + ' ' + Hh + '">';
+    function polyline(pts, color) {
+      var d = 'M' + pts[0][0].toFixed(1) + ',' + pts[0][1].toFixed(1);
+      for (var i = 0; i < pts.length - 1; i++) {
+        var p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)], s = 0.16;
+        d += ' C' + (p1[0] + (p2[0] - p0[0]) * s).toFixed(1) + ',' + (p1[1] + (p2[1] - p0[1]) * s).toFixed(1) + ' ' + (p2[0] - (p3[0] - p1[0]) * s).toFixed(1) + ',' + (p2[1] - (p3[1] - p1[1]) * s).toFixed(1) + ' ' + p2[0].toFixed(1) + ',' + p2[1].toFixed(1);
+      }
+      return '<path fill="none" stroke="' + color + '" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="' + d + '"/>';
+    }
+    function addSeg(a, b) { var n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4)); for (var i = 0; i <= n; i++) segs.push([a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); }
+    LINE_ORDER.forEach(function (k) { for (var i = 0; i < P[k].length - 1; i++) addSeg(P[k][i], P[k][i + 1]); });
+    var hline = P.H;
+    svg += polyline(P.N, LINES.N.color) + polyline(P.T, LINES.T.color) + polyline(hline, LINES.H.color);
+    var names = Object.keys(STATIONS), items = [];
+    names.forEach(function (n) {
+      var s = STATIONS[n], ks = Object.keys(s.lines), k0 = ks[0], i0 = s.lines[k0], pos = P[k0][i0].slice();
+      var pts = ks.map(function (k) { return P[k][s.lines[k]]; });
+      if (ks.length > 1) { pos = [(Math.min.apply(null, pts.map(function (p) { return p[0]; })) + Math.max.apply(null, pts.map(function (p) { return p[0]; }))) / 2, (Math.min.apply(null, pts.map(function (p) { return p[1]; })) + Math.max.apply(null, pts.map(function (p) { return p[1]; }))) / 2]; }
+      var A = P[k0][Math.max(0, i0 - 1)], B = P[k0][Math.min(P[k0].length - 1, i0 + 1)];
+      var tx = B[0] - A[0], ty = B[1] - A[1], tl = Math.hypot(tx, ty) || 1;
+      items.push({ name: n, x: pos[0], y: pos[1], pts: pts, ks: ks, hub: ks.length > 1, ang: Math.atan2(tx / tl, -ty / tl) });
+      pts.forEach(function (p) { dots.push([p[0], p[1]]); });
+    });
+    items.sort(function (a, b) { return (b.hub ? 1 : 0) - (a.hub ? 1 : 0); });
+    function tw(s, fs) { return s.length * fs + 2; }
+    function hit(b) {
+      for (var i = 0; i < boxes.length; i++) { var o2 = boxes[i]; if (b[0] < o2[2] + 2 && b[2] > o2[0] - 2 && b[1] < o2[3] + 1 && b[3] > o2[1] - 1) return true; }
+      for (var j = 0; j < segs.length; j++) { var p = segs[j]; if (p[0] > b[0] - 6 && p[0] < b[2] + 6 && p[1] > b[1] - 6 && p[1] < b[3] + 6) return true; }
+      for (var k = 0; k < dots.length; k++) { var d = dots[k]; if (d[0] > b[0] - 9 && d[0] < b[2] + 9 && d[1] > b[1] - 9 && d[1] < b[3] + 9) return true; }
+      return b[0] < 2 || b[2] > W - 2 || b[1] < 2 || b[3] > Hh - 2;
+    }
+    var out = '', DEG = Math.PI / 180;
+    items.forEach(function (it) {
+      var fs = it.hub ? 13 : FS, w = tw(it.name, fs), h = fs + 3, best = null;
+      // 路線の向きに対して垂直な2方向を優先して、ななめ・正面も試す
+      var base = it.hub ? [-135, -45, 135, 45, 180, 0, -90, 90] : [0, 180, 45, -45, 135, -135, 90, -90];
+      for (var gap = 12; gap <= 44 && !best; gap += 8) {
+        for (var q = 0; q < base.length && !best; q++) {
+          var th = it.hub ? base[q] * DEG : it.ang + base[q] * DEG;
+          var cx = Math.cos(th), cy = Math.sin(th);
+          var bx = it.x + cx * gap + (cx < -0.3 ? -w : (cx > 0.3 ? 0 : -w / 2));
+          var by = it.y + cy * gap + (cy < -0.3 ? -h : (cy > 0.3 ? 0 : -h / 2));
+          var anc = cx < -0.3 ? 'end' : (cx > 0.3 ? 'start' : 'middle');
+          var b = [bx, by, bx + w, by + h];
+          if (!hit(b)) best = { b: b, anc: anc };
+        }
+      }
+      if (!best) { var bx2 = it.x + 14; best = { b: [bx2, it.y - h / 2, bx2 + w, it.y + h / 2], anc: 'start' }; }
+      boxes.push(best.b);
+      var tx2 = best.anc === 'end' ? best.b[2] - 1 : (best.anc === 'start' ? best.b[0] + 1 : (best.b[0] + best.b[2]) / 2);
+      var r = it.hub ? 9 : 6.5, g = '<g class="st' + (it.hub ? ' hub' : '') + '" data-n="' + it.name + '">';
+      g += '<circle class="ring" cx="' + it.x.toFixed(1) + '" cy="' + it.y.toFixed(1) + '" r="' + (r + 9) + '" fill="none" stroke="none" stroke-width="3.5"/>';
+      if (it.hub) {
+        var pa = it.pts[0], pb = it.pts[0];
+        it.pts.forEach(function (p) { if (p[1] < pa[1]) pa = p; if (p[1] > pb[1] || (p[1] === pb[1] && p[0] > pb[0])) pb = p; });
+        var q0 = pa, q1 = pb;
+        it.pts.forEach(function (p) { if (Math.hypot(p[0] - q0[0], p[1] - q0[1]) < 1e-6 && false) q1 = p; });
+        var xs = it.pts.map(function (p) { return p[0]; }), mxi = it.pts[xs.indexOf(Math.max.apply(null, xs))], mni = it.pts[xs.indexOf(Math.min.apply(null, xs))];
+        g += '<line x1="' + mni[0].toFixed(1) + '" y1="' + mni[1].toFixed(1) + '" x2="' + mxi[0].toFixed(1) + '" y2="' + mxi[1].toFixed(1) + '" stroke="#16202a" stroke-width="' + (2 * r + 6) + '" stroke-linecap="round"/><line x1="' + mni[0].toFixed(1) + '" y1="' + mni[1].toFixed(1) + '" x2="' + mxi[0].toFixed(1) + '" y2="' + mxi[1].toFixed(1) + '" stroke="#fff" stroke-width="' + (2 * r) + '" stroke-linecap="round"/>';
+        it.ks.forEach(function (k, qi) { var p = it.pts[qi]; g += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="3.6" fill="' + LINES[k].color + '"/>'; });
+      } else {
+        g += '<circle cx="' + it.x.toFixed(1) + '" cy="' + it.y.toFixed(1) + '" r="' + r + '" fill="#fff" stroke="#16202a" stroke-width="2.5"/>';
+      }
+      out += g;
+      out += '<text x="' + tx2.toFixed(1) + '" y="' + (best.b[1] + fs).toFixed(1) + '" text-anchor="' + best.anc + '">' + it.name + '</text></g>';
+    });
+    function tag(k, x, y) { var L = LINES[k]; return '<g><rect x="' + (x - 8) + '" y="' + (y - 16) + '" width="' + (L.name.length * 13 + 16) + '" height="23" rx="11.5" fill="' + L.color + '"/><text x="' + x + '" y="' + y + '" style="fill:#fff;stroke:none;font-size:13px">' + L.name + '</text></g>'; }
+    svg += out;
+    svg += tag('N', P.N[0][0] - 64, P.N[0][1] - 28) + tag('T', P.T[0][0] - 40, P.T[0][1] - 44) + tag('H', P.H[0][0] - 10, P.H[0][1] - 40);
+    svg += '</svg>';
+    $('mapScroll').innerHTML = svg;
+    mapBuilt = true;
+  }
+  function setZoom(z, ax, ay) {
+    z = Math.max(0.45, Math.min(3, z));
+    var sc = $('mapScroll'), svg = $('mapSvg'); if (!svg) return;
+    if (ax == null) { ax = sc.clientWidth / 2; ay = sc.clientHeight / 2; }
+    var ux = (sc.scrollLeft + ax) / mapZoom, uy = (sc.scrollTop + ay) / mapZoom;
+    mapZoom = z;
+    svg.setAttribute('width', Math.round(mapW * z)); svg.setAttribute('height', Math.round(mapH * z));
+    sc.scrollLeft = ux * z - ax; sc.scrollTop = uy * z - ay;
+    $('zlabel').textContent = Math.round(z * 100) + '%';
+  }
+  function fitZoom() {
+    var sc = $('mapScroll'); setZoom(Math.min(sc.clientWidth / mapW, sc.clientHeight / mapH) * 0.98, 0, 0);
+    sc.scrollLeft = 0; sc.scrollTop = 0;
+  }
+  (function () {
+    var sc = $('mapScroll'), d0 = 0, z0 = 1, dragging2 = false, sx = 0, sy = 0, ox = 0, oy = 0;
+    function dist(e) { return Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); }
+    sc.addEventListener('touchstart', function (e) { if (e.touches.length === 2) { d0 = dist(e); z0 = mapZoom; } }, { passive: true });
+    sc.addEventListener('touchmove', function (e) {
+      if (e.touches.length === 2 && d0) {
+        e.preventDefault();
+        var r = sc.getBoundingClientRect(), mx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left, my = (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top;
+        setZoom(z0 * dist(e) / d0, mx, my);
+      }
+    }, { passive: false });
+    sc.addEventListener('touchend', function (e) { if (e.touches.length < 2) d0 = 0; }, { passive: true });
+    sc.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      var r = sc.getBoundingClientRect();
+      setZoom(mapZoom * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0018)), e.clientX - r.left, e.clientY - r.top);
+    }, { passive: false });
+    sc.addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse' && e.button === 0) { dragging2 = true; sx = e.clientX; sy = e.clientY; ox = sc.scrollLeft; oy = sc.scrollTop; sc.style.cursor = 'grabbing'; try { sc.setPointerCapture(e.pointerId); } catch (er) {} } });
+    sc.addEventListener('pointermove', function (e) { if (dragging2) { sc.scrollLeft = ox - (e.clientX - sx); sc.scrollTop = oy - (e.clientY - sy); } });
+    function up() { dragging2 = false; sc.style.cursor = 'grab'; }
+    sc.addEventListener('pointerup', up); sc.addEventListener('pointercancel', up);
+  })();
+  $('zin').addEventListener('click', function () { setZoom(mapZoom * 1.3); });
+  $('zout').addEventListener('click', function () { setZoom(mapZoom / 1.3); });
+  $('zfit').addEventListener('click', fitZoom);
+  $('zbig').addEventListener('click', function () { mapBig = !mapBig; $('zbig').textContent = mapBig ? '縮める' : '広げる'; resizeView(); });
+  function mapMark() {
+    if (!mapBuilt) return;
+    var gs = document.querySelectorAll('#mapSvg .st');
+    var dn = (cust && cust.dest) ? cust.dest.name : null;
+    for (var i = 0; i < gs.length; i++) {
+      var n = gs[i].getAttribute('data-n'), ring = gs[i].querySelector('.ring');
+      var isCur = station && n === station.name, isDst = dn && n === dn;
+      gs[i].classList.toggle('cur', !!isCur); gs[i].classList.toggle('dst', !!isDst && !isCur);
+      ring.setAttribute('stroke', isCur ? '#ffd23f' : (isDst ? '#ff8fa3' : 'none'));
+    }
+    $('lgdst').style.opacity = dn ? 1 : 0.35;
+  }
+  function centerMap() {
+    var sc = $('mapScroll'), g = station && document.querySelector('#mapSvg .st[data-n="' + station.name + '"] .ring');
+    if (!g) return;
+    var cx = parseFloat(g.getAttribute('cx')) * mapZoom, cy = parseFloat(g.getAttribute('cy')) * mapZoom;
+    sc.scrollLeft = Math.max(0, cx - sc.clientWidth / 2); sc.scrollTop = Math.max(0, cy - sc.clientHeight / 2);
+  }
+  function resizeView() {
+    var ph = mapOpen ? (mapBig ? Math.round(window.innerHeight * 0.82) : Math.min(330, Math.round(window.innerHeight * 0.42))) : 0;
+    VH = window.innerHeight - ph;
+    document.documentElement.style.setProperty('--mh', ph + 'px');
+    stage.style.height = VH + 'px';
+    fit();
+  }
+  function openMap() {
+    if (!mapBuilt) buildMap();
+    mapOpen = true; $('mapPanel').hidden = false; resizeView(); mapMark(); centerMap();
+  }
+  function closeMap() { mapOpen = false; $('mapPanel').hidden = true; resizeView(); }
+  $('mapbtn').addEventListener('click', function () { if (mapOpen) closeMap(); else openMap(); });
+  $('titlemap').addEventListener('click', openMap);
+  $('mapclose').addEventListener('click', closeMap);
+  window.addEventListener('keydown', function (e) { if (e.key === 'Escape' && mapOpen) closeMap(); });
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function clockMin() { return START_MIN + (END_MIN - START_MIN) * Math.min(elapsed / TOTAL, 1); }
+  function updateHud() {
+    var m = clockMin(), hh = Math.floor(m / 60), mm = Math.floor(m % 60);
+    $('clock').textContent = hh + ':' + pad(mm) + (elapsed < 2 ? ' 始発' : '');
+    $('dayfill').style.width = (Math.min(elapsed / TOTAL, 1) * 100) + '%';
+    var s = $('score'); s.textContent = score; s.className = score < 0 ? 'neg' : '';
+    $('streak').textContent = streak >= 2 ? '連続正解 ×' + streak : '';
+  }
+  function updateBoard() {
+    var ks = LINE_ORDER.filter(function (k) { return k in station.lines; });
+    var badges = ks.map(function (k) { return '<i style="background:' + LINES[k].color + '">' + k + pad(station.lines[k] + 1) + '</i>'; }).join('');
+    var b = $('board');
+    b.innerHTML = '<div class="codes">' + badges + '</div><div class="nm"><span class="kana">' + station.kana + '</span><span class="name">' + station.name + '</span></div>';
+    var cs = ks.map(function (k) { return LINES[k].color; });
+    b.style.borderTop = '0';
+    b.style.borderImage = 'linear-gradient(90deg,' + cs.map(function (c, i) { var p0 = Math.round(i * 100 / cs.length), p1 = Math.round((i + 1) * 100 / cs.length); return c + ' ' + p0 + '%,' + c + ' ' + p1 + '%'; }).join(',') + ') 1';
+    b.style.borderTop = '6px solid';
+  }
+
+  var lastStation = null, stAssigned = 0, forcedAt = 0;
+  function assignDest(c) {
+    var idx = stAssigned++;
+    var d = idx === forcedAt ? pickDestVia(station, minorityStair(station)) : pickDest(station);
+    c.dest = d; c.correct = correctStairs(station, d); c.alt = okayStairs(station, d, c.correct);
+  }
+  function goStation(first) {
+    station = weightedPick(ORIGINS, lastStation); lastStation = station;
+    stairs = stairsFor(station);
+    buildStairs(stairs); updateBoard();
+    stAssigned = 0; forcedAt = Math.floor(Math.random() * PER_STATION);
+    Q.forEach(assignDest);
+    var f = Q[0];
+    if (f && (f.state === 'wait' || f.state === 'drag' || f.state === 'return')) { f.patience = f.maxP = patienceNow(); showBubble(f); }
+    mapMark();
+    var ban = document.createElement('div'); ban.id = 'banner';
+    ban.innerHTML = '<small>' + (first ? '始発 5:30' : 'つぎの駅') + '</small><b>' + station.name + '</b><span>' + stairs.length + 'つの階段</span>';
+    var old = $('banner'); if (old) old.remove();
+    document.body.appendChild(ban);
+    setTimeout(function () { if (ban.parentNode) ban.remove(); }, 1300);
+    state = 'playing'; nextArrive = first ? gt + 0.3 : gt + 1.6;
+  }
+
+  var MAXQ = 6;
+  function slotPos(i) { return { x: 1.7 * i, z: STAND_Z + 0.4 * i }; }
+  function patienceNow() {
+    var m = clockMin();
+    var rush = (m >= 420 && m < 540) || (m >= 1020 && m < 1140);
+    var late = m >= 1320 || m < 390;
+    return rush ? 6.5 : (late ? 10.5 : 8.5);
+  }
+  function spawn() {
+    var mesh = makeDoll();
+    var s = slotPos(Q.length);
+    mesh.position.set(Math.max(14, s.x + 9) + Math.random() * 1.5, 0, s.z);
+    mesh.rotation.y = -Math.PI / 2;
+    scene.add(mesh);
+    var nc = { mesh: mesh, state: 'enter', patience: 1, maxP: 1, t: Math.random() * 6, zone: -1, tx: 0, dir: 1 };
+    assignDest(nc); Q.push(nc);
+  }
+  function showBubble(c) {
+    var b = $('bubble');
+    b.innerHTML = '<b>' + c.dest.name + '</b>に行きたい！<div class="pat"><i id="patfill"></i></div>';
+    b.hidden = false; cust = c; mapMark();
+  }
+
+  function stairIndexAt(x) {
+    var half = (layout.sw + layout.gap) / 2;
+    for (var i = 0; i < layout.xs.length; i++) if (Math.abs(x - layout.xs[i]) <= half) return i;
+    return -1;
+  }
+
+  function project(v3) {
+    var v = v3.clone().project(camera);
+    return { x: (v.x + 1) / 2 * window.innerWidth, y: (1 - v.y) / 2 * VH };
+  }
+  function pop(text, sub, cls, v3) {
+    var p = project(v3);
+    var d = document.createElement('div'); d.className = 'pop ' + cls;
+    d.style.left = p.x + 'px'; d.style.top = p.y + 'px';
+    d.innerHTML = '<b>' + text + '</b>' + (sub ? '<span>' + sub + '</span>' : '');
+    $('fx').appendChild(d);
+    setTimeout(function () { d.remove(); }, 1400);
+  }
+
+  function dismissQueue() {
+    Q.forEach(function (c) { c.state = 'leave'; c.t = 0; c.dir = -1; going.push(c); });
+    Q.length = 0; cust = null; $('bubble').hidden = true; hover = -1;
+  }
+  function afterServe() {
+    if (served % PER_STATION === 0) { pendingSwitch = true; switchAt = gt + 1.0; dismissQueue(); }
+  }
+  function clearAll() {
+    Q.concat(going).forEach(function (c) { disposeDoll(c.mesh); });
+    Q.length = 0; going.length = 0; cust = null;
+  }
+
+  function resolve(zone) {
+    var c = cust;
+    var ok = c.correct.indexOf(zone) >= 0;
+    Q.shift(); cust = null;
+    c.state = 'descend'; c.t = 0; c.zone = zone;
+    c.sx = c.mesh.position.x; c.sz = c.mesh.position.z; c.sy = c.mesh.position.y;
+    c.tx = layout.xs[zone];
+    going.push(c);
+    served++;
+    var at = c.mesh.position.clone(); at.y = 2.2; at.z = Math.max(at.z, STAIR_Z0 - 0.5);
+    if (ok) {
+      okN++; streak++; bestStreak = Math.max(bestStreak, streak);
+      var sec = c.maxP - c.patience, sp = Math.round(Math.max(0, 1 - sec / c.maxP) * 100), sb = 5 * Math.min(streak - 1, 10);
+      var pts = 50 + sp + sb; score += pts;
+      pop('+' + pts, '正解！ ' + sec.toFixed(1) + '秒', 'good', at); sfx('ok');
+      cols[zone].flash = 0.8; cols[zone].flashColor = 0x37d67a;
+    } else if (c.alt.indexOf(zone) >= 0) {
+      altN++; streak = 0;
+      var best = c.correct.map(function (i) { return stairs[i].term + '方面'; }).join(' か ');
+      pop('0', '遠回り（大通で乗り換え）　ベストは ' + best, 'mid', at); sfx('tick');
+      cols[zone].flash = 0.8; cols[zone].flashColor = 0xf2b134;
+    } else {
+      ngN++; streak = 0; score -= 100;
+      var ans = c.correct.map(function (i) { return stairs[i].term + '方面'; }).join(' か ');
+      pop('−100', '方面違い　正解は ' + ans, 'bad', at); sfx('ng');
+      cols[zone].flash = 0.8; cols[zone].flashColor = 0xff5a5f;
+    }
+    $('bubble').hidden = true; cust = null; mapMark();
+    afterServe();
+  }
+
+  function timeout() {
+    var c = cust;
+    Q.shift(); cust = null;
+    c.state = 'leave'; c.t = 0; c.dir = c.mesh.position.x >= 0 ? 1 : -1;
+    going.push(c);
+    toN++; served++; streak = 0; score -= 50;
+    var at = c.mesh.position.clone(); at.y = 2.6;
+    pop('−50', '待たせすぎ…', 'bad', at); sfx('to');
+    $('bubble').hidden = true; cust = null; mapMark();
+    afterServe();
+  }
+
+  // ---------- input ----------
+  var raycaster = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
+  var dragging = false, dragTouch = false;
+  function pointerWorld(e) {
+    var nx = (e.clientX / window.innerWidth) * 2 - 1, ny = -(e.clientY / VH) * 2 + 1;
+    raycaster.setFromCamera({ x: nx, y: ny }, camera);
+    return raycaster.ray.intersectPlane(ground, hit) ? hit : null;
+  }
+  stage.addEventListener('pointerdown', function (e) {
+    if (state !== 'playing' || !cust || cust.state !== 'wait') return;
+    var c = project(cust.mesh.position.clone().setY(1.2));
+    var top = project(cust.mesh.position.clone().setY(2.6)), bot = project(cust.mesh.position.clone().setY(0));
+    var r = Math.max(Math.abs(bot.y - top.y) * 0.6, 38);
+    if (Math.hypot(e.clientX - c.x, e.clientY - c.y) > r) return;
+    dragging = true; dragTouch = e.pointerType === 'touch' || e.pointerType === 'pen';
+    cust.state = 'drag';
+    try { stage.setPointerCapture(e.pointerId); } catch (er) {}
+    moveDrag(e); sfx('tick'); e.preventDefault();
+  });
+  function moveDrag(e) {
+    var p = pointerWorld(e); if (!p || !cust) return;
+    var lim = layout.total / 2 + 3;
+    var x = Math.max(-lim, Math.min(lim, p.x));
+    var z = Math.max(STAIR_Z0 - 2.6, Math.min(5, p.z + (dragTouch ? -1.2 : -0.4)));
+    cust.mesh.position.set(x, 0.45, z);
+    hover = z < ZONE_Z ? stairIndexAt(x) : -1;
+  }
+  stage.addEventListener('pointermove', function (e) { if (dragging && cust && cust.state === 'drag') moveDrag(e); });
+  function endDrag(e, cancel) {
+    if (!dragging) return; dragging = false;
+    try { stage.releasePointerCapture(e.pointerId); } catch (er) {}
+    if (!cust || cust.state !== 'drag') return;
+    var z = hover; hover = -1;
+    if (!cancel && z >= 0) resolve(z); else cust.state = 'return';
+  }
+  stage.addEventListener('pointerup', function (e) { endDrag(e, false); });
+  stage.addEventListener('pointercancel', function (e) { endDrag(e, true); });
+
+  // ---------- per-frame ----------
+  function walkAnim(u, t, amp) {
+    var s = Math.sin(t * 14) * amp;
+    u.legL.rotation.x = s; u.legR.rotation.x = -s; u.armL.rotation.x = -s * 0.8; u.armR.rotation.x = s * 0.8;
+  }
+  function restAnim(u) { u.legL.rotation.x = u.legR.rotation.x = u.armL.rotation.x = u.armR.rotation.x = 0; u.armL.rotation.z = u.armR.rotation.z = 0; }
+
+  function updateFront(c, dt) {
+    var m = c.mesh, u = m.userData;
+    if (c.state === 'return') {
+      var k = Math.min(1, dt * 10);
+      m.position.x += (0 - m.position.x) * k; m.position.z += (STAND_Z - m.position.z) * k; m.position.y += (0 - m.position.y) * k;
+      if (Math.abs(m.position.x) + Math.abs(m.position.z - STAND_Z) + Math.abs(m.position.y) < 0.05) { m.position.set(0, 0, STAND_Z); c.state = 'wait'; }
+    }
+    if (c.state === 'drag') {
+      u.armL.rotation.z = 2.4; u.armR.rotation.z = -2.4;
+      u.legL.rotation.x = Math.sin(c.t * 10) * 0.35; u.legR.rotation.x = -Math.sin(c.t * 10) * 0.35;
+      m.rotation.z = Math.sin(c.t * 8) * 0.05;
+    } else {
+      restAnim(u); m.rotation.z = 0;
+      if (c.state === 'wait') m.position.y = Math.abs(Math.sin(c.t * 3)) * 0.05;
+    }
+    c.patience -= dt;
+    var f = Math.max(0, c.patience / c.maxP);
+    var pf = $('patfill'); if (pf) { pf.style.width = (f * 100) + '%'; pf.style.background = f > 0.5 ? 'var(--good)' : (f > 0.25 ? '#f2b134' : 'var(--bad)'); }
+    if (c.patience <= 0) {
+      if (c.state === 'drag') { dragging = false; hover = -1; }
+      m.rotation.z = 0; m.position.y = 0; cust = c; timeout();
+    }
+  }
+
+  function updateQueue(dt) {
+    for (var i = 0; i < Q.length; i++) {
+      var c = Q[i], m = c.mesh, u = m.userData;
+      c.t += dt;
+      u.shadow.position.y = 0.02 - m.position.y;
+      if (i === 0 && (c.state === 'wait' || c.state === 'drag' || c.state === 'return')) { updateFront(c, dt); if (Q[0] !== c) i--; continue; }
+      var s = slotPos(i), dx = s.x - m.position.x, dz = s.z - m.position.z, dist = Math.hypot(dx, dz), step = 13 * dt;
+      if (dist <= step) {
+        m.position.x = s.x; m.position.z = s.z;
+        restAnim(u);
+        if (i === 0) {
+          m.rotation.y = 0; c.state = 'wait'; c.t = 0;
+          c.patience = c.maxP = patienceNow(); showBubble(c);
+        } else {
+          m.rotation.y += (-0.45 - m.rotation.y) * Math.min(1, dt * 8);
+          m.position.y = Math.abs(Math.sin(c.t * 2.5)) * 0.04;
+        }
+      } else {
+        m.position.x += dx / dist * step; m.position.z += dz / dist * step; m.position.y = 0;
+        m.rotation.y = Math.atan2(dx, dz);
+        walkAnim(u, c.t, 0.8);
+      }
+    }
+  }
+
+  function updateGoing(dt) {
+    for (var i = going.length - 1; i >= 0; i--) {
+      var c = going[i], m = c.mesh, u = m.userData, done = false;
+      c.t += dt;
+      u.shadow.position.y = 0.02 - m.position.y;
+      if (c.state === 'descend') {
+        var k = Math.min(1, c.t / 0.9), e = k * k;
+        m.rotation.y = Math.PI; m.rotation.z = 0;
+        m.position.x = c.sx + (c.tx - c.sx) * Math.min(1, k * 2.2);
+        m.position.z = c.sz + (STAIR_Z0 - 2.9 - c.sz) * e;
+        m.position.y = Math.max(-1.9, c.sy + (-1.9 - c.sy) * Math.max(0, (k - 0.35) / 0.65));
+        m.scale.setScalar(1.08 * (1 - 0.18 * k));
+        walkAnim(u, c.t, 0.7);
+        done = k >= 1;
+      } else {
+        m.rotation.y = c.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+        m.position.x += c.dir * 8 * dt; m.position.y = 0; walkAnim(u, c.t, 0.8);
+        u.armL.rotation.z = 0.5; u.armR.rotation.z = -0.5;
+        done = Math.abs(m.position.x) > 22;
+      }
+      if (done) { disposeDoll(m); going.splice(i, 1); }
+    }
+  }
+
+  function updateBubble() {
+    var b = $('bubble'), c = cust;
+    if (!c) { b.hidden = true; return; }
+    if (b.hidden) return;
+    var m = c.mesh;
+    var p = project(new THREE.Vector3(m.position.x, m.position.y + 3.0, m.position.z));
+    var w = b.offsetWidth, hgt = b.offsetHeight;
+    var bx = Math.max(6, Math.min(window.innerWidth - w - 6, p.x - w / 2));
+    var by = Math.max(60, p.y - hgt - 10);
+    b.style.transform = 'translate(' + bx + 'px,' + by + 'px)';
+  }
+
+  function endGame() {
+    state = 'ended'; closeMap(); $('mapbtn').hidden = true;
+    clearAll();
+    $('bubble').hidden = true; var bn = $('banner'); if (bn) bn.remove();
+    var r = rankOf(score);
+    var cols_ = ['#aab4be', '#9ccf7a', '#6fd0c9', '#5aa9ff', '#c58bff', '#ffb347', '#ff7a59', '#ffd23f'];
+    var rb = $('rankBig'); rb.textContent = r.name; rb.style.color = r.rev ? '#c58bff' : cols_[r.tier];
+    $('rankText').textContent = r.text;
+    $('finalScore').textContent = score + ' 点';
+    $('tbl').innerHTML = '<div>正しく案内</div><div>' + okN + ' 人</div><div>遠回り（0点）</div><div>' + altN + ' 人</div><div>方面違い</div><div>' + ngN + ' 人</div><div>待たせすぎ</div><div>' + toN + ' 人</div><div>最大連続正解</div><div>' + bestStreak + '</div>';
+    $('result').hidden = false;
+    $('hint').hidden = true;
+    sfx('ok');
+  }
+
+  function startGame() {
+    $('title').hidden = true; $('result').hidden = true; $('hint').hidden = false; $('mapbtn').hidden = false; closeMap();
+    clearAll();
+    score = 0; streak = 0; bestStreak = 0; okN = 0; ngN = 0; toN = 0; altN = 0; served = 0; elapsed = 0; pendingSwitch = false; lastStation = null; hover = -1;
+    updateHud(); goStation(true); sfx('tick');
+  }
+  $('start').addEventListener('click', startGame);
+  $('again').addEventListener('click', startGame);
+
+  var last = performance.now();
+  function frame(now) {
+    var dt = Math.min(0.05, (now - last) / 1000); last = now;
+    gt += dt;
+    if (state === 'playing' || state === 'banner') {
+      elapsed += dt;
+      if (elapsed >= TOTAL) endGame();
+    }
+    if (state === 'banner' && gt >= bannerUntil) {
+      var bn = $('banner'); if (bn) bn.remove();
+      state = 'playing'; nextArrive = gt + 0.1;
+    }
+    if (state === 'playing') {
+      if (pendingSwitch && gt >= switchAt) { pendingSwitch = false; goStation(false); }
+      else if (!pendingSwitch && Q.length < MAXQ && gt >= nextArrive) {
+        spawn();
+        var rm = clockMin(), rushNow = (rm >= 420 && rm < 540) || (rm >= 1020 && rm < 1140);
+        nextArrive = gt + 0.3 + Math.random() * 0.25;
+      }
+    }
+    cust = (Q.length && (Q[0].state === 'wait' || Q[0].state === 'drag' || Q[0].state === 'return')) ? Q[0] : null;
+    updateQueue(dt); updateGoing(dt);
+    cust = (Q.length && (Q[0].state === 'wait' || Q[0].state === 'drag' || Q[0].state === 'return')) ? Q[0] : null;
+    updateBubble();
+    for (var i = 0; i < cols.length; i++) {
+      var cl = cols[i]; cl.flash = Math.max(0, cl.flash - dt * 1.6);
+      if (cl.flash > 0) { cl.mat.color.setHex(cl.flashColor); cl.mat.opacity = cl.flash * 0.6; }
+      else if (hover === i) { cl.mat.color.setHex(0xffffff); cl.mat.opacity = 0.35; }
+      else cl.mat.opacity = 0;
+    }
+    if (state !== 'title' && state !== 'ended') updateHud();
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+
+  // initial scene so the title screen has a backdrop
+  station = STATIONS['北12条']; stairs = stairsFor(station); buildStairs(stairs); updateBoard(); fit();
+  requestAnimationFrame(frame);
+  var ready = function () { var b = $('start'); b.disabled = false; b.textContent = '始発から始める'; };
+  var fontsP = (document.fonts && document.fonts.load) ? Promise.race([document.fonts.load('900 40px "Zen Kaku Gothic New"'), new Promise(function (r) { setTimeout(r, 1800); })]) : Promise.resolve();
+  fontsP.then(function () { buildStairs(stairs); updateBoard(); ready(); }, ready);
+})();
+</script>
+
+</body></html>
