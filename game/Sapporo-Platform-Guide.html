@@ -771,7 +771,7 @@ function rankOf(score) {
     if (f && (f.state === 'wait' || f.state === 'drag' || f.state === 'return')) { f.patience = f.maxP = patienceNow(); showBubble(f); }
     mapMark();
     var ban = document.createElement('div'); ban.id = 'banner';
-    ban.innerHTML = '<small>' + (first ? '始発 5:30' : 'つぎの駅') + '</small><b>' + station.name + '</b><span>' + stairs.length + 'つの階段</span>';
+    ban.innerHTML = '<small>' + (first ? '始発 6:00' : 'つぎの駅') + '</small><b>' + station.name + '</b><span>' + stairs.length + 'つの階段</span>';
     var old = $('banner'); if (old) old.remove();
     document.body.appendChild(ban);
     setTimeout(function () { if (ban.parentNode) ban.remove(); }, 1300);
