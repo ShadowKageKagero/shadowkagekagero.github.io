@@ -89,9 +89,9 @@ body {
 }
 #bubble b { display: block; font-size: 22px; font-weight: 900; letter-spacing: .03em; }
 #bubble::after { content: ""; position: absolute; left: 50%; bottom: -9px; margin-left: -9px; border: 9px solid transparent; border-bottom: 0; border-top-color: var(--bb, #fff); }
-#bubble.hurry { --bb: #fff1c9; animation: shk .4s linear infinite; }
-#bubble.panic { --bb: #ffd0d0; animation-duration: .2s; }
-@keyframes shk { 0%, 100% { translate: 0 0; } 25% { translate: -2px 1px; } 75% { translate: 2px -1px; } }
+#bubble.hurry { --bb: #fff1c9; animation: shk .5s linear infinite; }
+#bubble.panic { --bb: #ffd0d0; animation-duration: .35s; }
+@keyframes shk { 0%, 100% { translate: 0 0; } 25% { translate: -1px 0; } 75% { translate: 1px 0; } }
 #bubble .bd { display: flex; justify-content: center; gap: 4px; margin: 3px 0 2px; flex-wrap: wrap; }
 #bubble .bd i { font-style: normal; font-size: 11px; font-weight: 900; color: #fff; padding: 2px 7px; border-radius: 999px; }
 #bubble .pat { height: 4px; border-radius: 2px; background: #dde3e8; margin-top: 6px; overflow: hidden; }
@@ -123,12 +123,25 @@ h1 { margin: 0; font-size: clamp(36px, 10vw, 54px); font-weight: 900; letter-spa
 .linebar { display: flex; height: 6px; gap: 3px; }
 .linebar i { flex: 1; border-radius: 3px; }
 .rules { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.55; }
+.disc { margin: 0; padding: 10px 12px; font-size: 12px; line-height: 1.65; color: var(--ink); background: #ffffff14; border-left: 3px solid var(--accent); border-radius: 4px; }
 .note { font-size: 12px; color: var(--muted); line-height: 1.6; margin: 0; }
 button.main {
   font: inherit; font-weight: 900; font-size: 18px; letter-spacing: .06em; color: #16202a; background: var(--accent);
   border: 0; border-radius: 12px; padding: 14px 18px; cursor: pointer;
 }
 button.main:focus-visible, #mute:focus-visible, #mapbtn:focus-visible, #titlemap:focus-visible, #mapHead button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.share-ov { z-index: 9; }
+#shareOv .card { background: #18212b; border: 1px solid #ffffff33; border-radius: 14px; padding: 18px; gap: 12px; }
+#shareOv h2 { margin: 0; font-size: 20px; font-weight: 900; }
+.share-text { margin: 0; font-size: 13px; line-height: 1.6; color: var(--muted); white-space: pre-wrap; word-break: break-all; -webkit-user-select: text; user-select: text; }
+.share-msg { margin: 0; min-height: 1.3em; font-size: 13px; font-weight: 700; color: var(--accent); }
+.sns-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.sns-btn { display: grid; justify-items: center; gap: 6px; padding: 12px 4px 10px; font-size: 13px; font-weight: 700; color: var(--ink); text-decoration: none; background: #ffffff14; border: 1px solid #ffffff33; border-radius: 12px; }
+.sns-mark { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-weight: 900; font-size: 20px; line-height: 1; }
+.sns-mark.sm { font-size: 11px; letter-spacing: -.02em; }
+.sns-btn:focus-visible, #shareOv button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#shareOv .row { display: flex; flex-wrap: wrap; gap: 8px; }
+#shareOv .row button { flex: 1 1 140px; }
 button.alt { font: inherit; font-weight: 700; font-size: 15px; color: var(--ink); background: transparent; border: 1px solid #ffffff55; border-radius: 12px; padding: 11px 16px; cursor: pointer; }
 button.main:disabled { opacity: .5; cursor: default; }
 .rank { font-size: clamp(54px, 17vw, 96px); font-weight: 900; line-height: 1; letter-spacing: .02em; }
@@ -168,9 +181,11 @@ button.main:disabled { opacity: .5; cursor: default; }
       <li>他の路線への移動は大通で乗り換えです。迷ったら右上の「路線図」。見ている間もゲームは止まりません。</li>
       <li>始発から終電まで。正解で加点（案内が早いほど高得点）、大通乗り換えで着く遠回りは 0点、方面違いは −100、待たせすぎは −50。</li>
     </ol>
-    <p class="note">行き先は実際の乗車人員の割合で決まります（札幌市交通局 令和5年度・1日平均）。大通とさっぽろの客は多め。終点付近の駅は出題されません。スコアが負になると「天邪鬼」ランクです。</p>
+    <p class="disc">これは個人が作った非公式のファンゲームです。札幌市交通局・札幌市交通事業振興公社・札幌市の認可を得たものではなく、各団体とは関係ありません。駅名・路線名・駅別乗車人員は公開情報をもとにしています。</p>
+    <p class="note">行き先は実際の乗車人員の割合で決まります（札幌市交通局 令和5年度・1日平均）。大通とさっぽろの客は多め。終点付近の駅は出題されません。</p>
     <button id="start" class="main" type="button" disabled>準備中…</button>
     <button id="titlemap" class="alt" type="button">路線図を見る</button>
+    <button id="titleShare" class="alt" type="button">このゲームを共有する</button>
   </div>
 </section>
 
@@ -181,6 +196,7 @@ button.main:disabled { opacity: .5; cursor: default; }
     <div id="rankText" class="rank-text"></div>
     <div id="finalScore" class="big">0</div>
     <div class="tbl" id="tbl"></div>
+    <button id="shareBtn" class="alt" type="button">結果を共有する</button>
     <button id="again" class="main" type="button">もう一度、始発から</button>
   </div>
 </section>
@@ -664,7 +680,7 @@ function rankOf(score) {
     mapBuilt = true;
   }
   function setZoom(z, ax, ay) {
-    z = Math.max(0.45, Math.min(3, z));
+    z = Math.max(0.12, Math.min(3, z));
     var sc = $('mapScroll'), svg = $('mapSvg'); if (!svg) return;
     if (ax == null) { ax = sc.clientWidth / 2; ay = sc.clientHeight / 2; }
     var ux = (sc.scrollLeft + ax) / mapZoom, uy = (sc.scrollTop + ay) / mapZoom;
@@ -674,8 +690,12 @@ function rankOf(score) {
     $('zlabel').textContent = Math.round(z * 100) + '%';
   }
   function fitZoom() {
-    var sc = $('mapScroll'); setZoom(Math.min(sc.clientWidth / mapW, sc.clientHeight / mapH) * 0.98, 0, 0);
+    var sc = $('mapScroll'), svg = $('mapSvg'); if (!svg) return;
+    var z = Math.min(sc.clientWidth / mapW, sc.clientHeight / mapH) * 0.98;
+    mapZoom = z;
+    svg.setAttribute('width', Math.round(mapW * z)); svg.setAttribute('height', Math.round(mapH * z));
     sc.scrollLeft = 0; sc.scrollTop = 0;
+    $('zlabel').textContent = Math.round(z * 100) + '%';
   }
   (function () {
     var sc = $('mapScroll'), d0 = 0, z0 = 1, dragging2 = false, sx = 0, sy = 0, ox = 0, oy = 0;
@@ -1027,11 +1047,60 @@ function rankOf(score) {
     $('rankText').textContent = r.text;
     $('finalScore').textContent = score + ' 点';
     $('tbl').innerHTML = '<div>正しく案内</div><div>' + okN + ' 人</div><div>遠回り（0点）</div><div>' + altN + ' 人</div><div>方面違い</div><div>' + ngN + ' 人</div><div>待たせすぎ</div><div>' + toN + ' 人</div><div>最大連続正解</div><div>' + bestStreak + '</div>';
-    $('result').hidden = false;
+    lastResult = r; $('result').hidden = false;
     $('hint').hidden = true;
     sfx('ok');
   }
 
+  function shareText(r) {
+    return 'ホームへご案内（札幌市営地下鉄の乗り場案内ゲーム・非公式）: ランク' + r.name + '（' + r.text + '）、' + score + '点。正しく案内' + okN + '人、方面違い' + ngN + '人、待たせすぎ' + toN + '人。 #ホームへご案内';
+  }
+  var SNS = { x: ['X', '#111'], line: ['LINE', '#06c755'], facebook: ['f', '#1877f2'], instagram: ['IG', '#c13584'], threads: ['@', '#111'], discord: ['DC', '#5865f2'] };
+  function copyText(s) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(s);
+    return new Promise(function (ok, ng) {
+      var ta = document.createElement('textarea'); ta.value = s; ta.style.cssText = 'position:fixed;opacity:0;left:-9999px'; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy') ? ok() : ng(); } catch (e) { ng(); } finally { ta.remove(); }
+    });
+  }
+  function openShare(text) {
+    var old = document.getElementById('shareOv'); if (old) old.remove();
+    var url = ''; try { url = location.href.split('#')[0]; } catch (e) {}
+    var enc = encodeURIComponent, both = url ? text + ' ' + url : text, w = document.createElement('div');
+    w.id = 'shareOv'; w.className = 'overlay share-ov';
+    var items = [
+      ['x', 'https://x.com/intent/post?text=' + enc(text) + (url ? '&url=' + enc(url) : '')],
+      ['line', 'https://social-plugins.line.me/lineit/share?url=' + enc(url) + '&text=' + enc(text)],
+      ['facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + enc(url) + '&quote=' + enc(text)],
+      ['instagram', 'https://www.instagram.com/'],
+      ['threads', 'https://www.threads.com/intent/post?text=' + enc(text) + (url ? '&url=' + enc(url) : '')],
+      ['discord', 'https://discord.com/app']
+    ];
+    var names = { x: 'X', line: 'LINE', facebook: 'Facebook', instagram: 'Instagram', threads: 'Threads', discord: 'Discord' };
+    w.innerHTML = '<div class="card" role="dialog" aria-modal="true" aria-label="共有する"><h2>共有する</h2><p class="share-text"></p><div class="sns-grid"></div><p class="share-msg" aria-live="polite"></p><div class="row"><button type="button" class="alt" id="shCopy">文面をコピー</button>' + (navigator.share ? '<button type="button" class="alt" id="shOther">端末の共有メニュー</button>' : '') + '<button type="button" class="main" id="shClose">閉じる</button></div></div>';
+    w.querySelector('.share-text').textContent = text;
+    var msg = w.querySelector('.share-msg'), grid = w.querySelector('.sns-grid');
+    items.forEach(function (it) {
+      var id = it[0], a = document.createElement('a');
+      a.className = 'sns-btn'; a.href = it[1]; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.innerHTML = '<span class="sns-mark' + (SNS[id][0].length > 2 ? ' sm' : '') + '" style="background:' + SNS[id][1] + '">' + SNS[id][0] + '</span><span>' + names[id] + '</span>';
+      if (id === 'instagram' || id === 'discord') a.addEventListener('click', function () {
+        var dest = id === 'instagram' ? 'Instagramの投稿やストーリーズ' : 'Discordのチャンネルやメッセージ';
+        copyText(both).then(function () { msg.textContent = '文面とリンクをコピーしました。' + dest + 'に貼り付けてください。'; }, function () { msg.textContent = 'コピーできませんでした。文面を長押ししてコピーしてください。'; });
+      });
+      grid.appendChild(a);
+    });
+    document.body.appendChild(w);
+    function close() { w.remove(); }
+    w.addEventListener('click', function (e) { if (e.target === w) close(); });
+    w.querySelector('#shClose').addEventListener('click', close);
+    w.querySelector('#shCopy').addEventListener('click', function () { copyText(both).then(function () { msg.textContent = 'コピーしました。'; }, function () { msg.textContent = 'コピーできませんでした。文面を長押ししてコピーしてください。'; }); });
+    var other = w.querySelector('#shOther');
+    if (other) other.addEventListener('click', function () { try { navigator.share({ title: 'ホームへご案内', text: text, url: url || undefined }).catch(function () {}); } catch (e) {} });
+  }
+  var lastResult = null;
+  $('shareBtn').addEventListener('click', function () { if (lastResult) openShare(shareText(lastResult)); });
+  $('titleShare').addEventListener('click', function () { openShare('ホームへご案内 - 札幌市営地下鉄の乗り場案内ゲーム（非公式）。客をドラッグして、行き先に向かう方面の階段へ案内しよう！ #ホームへご案内'); });
   function startGame() {
     $('title').hidden = true; $('result').hidden = true; $('hint').hidden = false; $('mapbtn').hidden = false; closeMap();
     clearAll();
