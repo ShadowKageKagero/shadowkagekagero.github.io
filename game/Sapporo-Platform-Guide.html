@@ -149,6 +149,14 @@ button.main:disabled { opacity: .5; cursor: default; }
 .big { font-size: 40px; font-weight: 900; font-variant-numeric: tabular-nums; }
 .tbl { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; font-size: 15px; font-variant-numeric: tabular-nums; }
 .tbl div:nth-child(even) { text-align: right; font-weight: 700; }
+@media (max-width: 440px) {
+  .stats { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; width: 100%; gap: 2px 10px; padding: 4px 10px; }
+  #score { font-size: 24px; order: 2; margin-left: auto; }
+  #clock { order: 1; }
+  #streak { order: 3; min-height: 0; }
+  .btns { order: 4; margin-top: 0; }
+  #board .name { font-size: 24px; }
+}
 @media (prefers-reduced-motion: reduce) { #bubble.hurry { animation: none; } #banner { animation-duration: .01s; } .pop { animation-duration: 1.3s; } }
 </style>
 
@@ -584,7 +592,7 @@ function rankOf(score) {
   $('mute').addEventListener('click', function () { muted = !muted; this.textContent = muted ? '♪ OFF' : '♪ ON'; });
 
   // ---------- 路線図（交差する簡易路線図） ----------
-  var mapZoom = 1, mapW = 0, mapH = 0, mapBig = false, MAPX = {}, mapBuilt = false, VH = window.innerHeight, mapOpen = false;
+  var mapZoom = 1, mapW = 0, mapH = 0, mapBig = false, MAPX = {}, mapBuilt = false, VH = window.innerHeight, TOP = 0, mapOpen = false;
   // 札幌市営地下鉄 路線図（公式の路線図の形に合わせた概略座標。駅順に並べてある）
   var MAP_A = {
     N: [[785,170],[808,258],[828,373],[845,468],[862,558],[893,652],[908,727],[902,782],[918,862],[927,964],[969,997],[1030,1030],[1060,1122],[1028,1235],[1002,1381],[948,1550]],
@@ -745,9 +753,11 @@ function rankOf(score) {
   }
   function resizeView() {
     var ph = mapOpen ? (mapBig ? Math.round(window.innerHeight * 0.82) : Math.min(330, Math.round(window.innerHeight * 0.42))) : 0;
-    VH = window.innerHeight - ph;
+    var hb = $('hud') ? Math.ceil($('hud').getBoundingClientRect().bottom) + 4 : 0;
+    TOP = Math.min(hb, Math.round(window.innerHeight * 0.4));
+    VH = Math.max(120, window.innerHeight - ph - TOP);
     document.documentElement.style.setProperty('--mh', ph + 'px');
-    stage.style.height = VH + 'px';
+    stage.style.top = TOP + 'px'; stage.style.height = VH + 'px';
     fit();
   }
   function openMap() {
@@ -835,7 +845,7 @@ function rankOf(score) {
 
   function project(v3) {
     var v = v3.clone().project(camera);
-    return { x: (v.x + 1) / 2 * window.innerWidth, y: (1 - v.y) / 2 * VH };
+    return { x: (v.x + 1) / 2 * window.innerWidth, y: TOP + (1 - v.y) / 2 * VH };
   }
   function pop(text, sub, cls, v3) {
     var p = project(v3);
@@ -905,7 +915,7 @@ function rankOf(score) {
   var raycaster = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
   var dragging = false, dragTouch = false;
   function pointerWorld(e) {
-    var nx = (e.clientX / window.innerWidth) * 2 - 1, ny = -(e.clientY / VH) * 2 + 1;
+    var nx = (e.clientX / window.innerWidth) * 2 - 1, ny = -((e.clientY - TOP) / VH) * 2 + 1;
     raycaster.setFromCamera({ x: nx, y: ny }, camera);
     return raycaster.ray.intersectPlane(ground, hit) ? hit : null;
   }
@@ -1036,7 +1046,7 @@ function rankOf(score) {
     var p = project(new THREE.Vector3(m.position.x, m.position.y + 3.0, m.position.z));
     var w = b.offsetWidth, hgt = b.offsetHeight;
     var bx = Math.max(6, Math.min(window.innerWidth - w - 6, p.x - w / 2));
-    var by = Math.max(60, p.y - hgt - 10);
+    var by = Math.max(TOP + 4, p.y - hgt - 10);
     b.style.transform = 'translate(' + bx + 'px,' + by + 'px)';
   }
 
@@ -1150,6 +1160,8 @@ function rankOf(score) {
 
   // initial scene so the title screen has a backdrop
   station = STATIONS['北12条']; stairs = stairsFor(station); buildStairs(stairs); updateBoard(); fit();
+  resizeView();
+  try { new ResizeObserver(function () { resizeView(); }).observe($('hud')); } catch (e) {}
   requestAnimationFrame(frame);
   var ready = function () { var b = $('start'); b.disabled = false; b.textContent = '始発から始める'; };
   var fontsP = (document.fonts && document.fonts.load) ? Promise.race([document.fonts.load('900 40px "Zen Kaku Gothic New"'), new Promise(function (r) { setTimeout(r, 1800); })]) : Promise.resolve();
