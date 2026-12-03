@@ -302,14 +302,14 @@ function okayStairs(from, to, correct) {
 }
 
 // 行き先の抽選：基準は駅別乗車人員。ただし方面ごとの合計が偏らないよう、客が少ない方面（駅数の少ない側）を厚めに補正する
-function pickDest(from) {
-  const info = ALL_STATIONS.filter(s => s !== from).map(s => ({ s, w: s.total, c: correctStairs(from, s) }));
+function pickDest(from, excl, cnt) {
+  const info = ALL_STATIONS.filter(s => s !== from && !(excl && excl.includes(s))).map(s => ({ s, w: s.total, c: correctStairs(from, s) }));
   const S = {};
   info.forEach(o => o.c.forEach(i => { S[i] = (S[i] || 0) + o.w / o.c.length; }));
   let sum = 0;
   info.forEach(o => {
     const m = o.c.reduce((a, i) => a + Math.pow(S[i], -0.75), 0) / o.c.length;
-    o.ww = o.w * m; sum += o.ww;
+    o.ww = o.w * m * Math.pow(0.2, (cnt && cnt[o.s.name]) || 0); sum += o.ww;
   });
   let r = Math.random() * sum;
   for (const o of info) { r -= o.ww; if (r <= 0) return o.s; }
@@ -324,9 +324,13 @@ function minorityStair(from) {
   Object.keys(cnt).forEach(k => { if (cnt[k] < bc || (cnt[k] === bc && Math.random() < 0.5)) { bc = cnt[k]; best = +k; } });
   return best;
 }
-function pickDestVia(from, stairIdx) {
-  const pool = ALL_STATIONS.filter(s => s !== from && correctStairs(from, s).includes(stairIdx));
-  return pool.length ? weightedPick(pool) : pickDest(from);
+function pickDestVia(from, stairIdx, excl, cnt) {
+  const pool = ALL_STATIONS.filter(s => s !== from && !(excl && excl.includes(s)) && correctStairs(from, s).includes(stairIdx));
+  if (!pool.length) return pickDest(from, excl, cnt);
+  let sum = 0; const ws = pool.map(s => { const w = s.total * Math.pow(0.2, (cnt && cnt[s.name]) || 0); sum += w; return w; });
+  let r = Math.random() * sum;
+  for (let i = 0; i < pool.length; i++) { r -= ws[i]; if (r <= 0) return pool[i]; }
+  return pool[pool.length - 1];
 }
 
 // ===== ランク =====
@@ -791,17 +795,18 @@ function rankOf(score) {
     b.style.borderTop = '6px solid';
   }
 
-  var lastStation = null, stAssigned = 0, forcedAt = 0;
+  var lastStation = null, stAssigned = 0, forcedAt = 0, usedDest = [], destCnt = {};
   function assignDest(c) {
     var idx = stAssigned++;
-    var d = idx === forcedAt ? pickDestVia(station, minorityStair(station)) : pickDest(station);
+    var d = idx === forcedAt ? pickDestVia(station, minorityStair(station), usedDest, destCnt) : pickDest(station, usedDest, destCnt);
+    usedDest.push(d); destCnt[d.name] = (destCnt[d.name] || 0) + 1;
     c.dest = d; c.correct = correctStairs(station, d); c.alt = okayStairs(station, d, c.correct);
   }
   function goStation(first) {
     station = weightedPick(ORIGINS, lastStation); lastStation = station;
     stairs = stairsFor(station);
     buildStairs(stairs); updateBoard();
-    stAssigned = 0; forcedAt = Math.floor(Math.random() * PER_STATION);
+    stAssigned = 0; usedDest = []; forcedAt = Math.floor(Math.random() * PER_STATION);
     Q.forEach(assignDest);
     var f = Q[0];
     if (f && (f.state === 'wait' || f.state === 'drag' || f.state === 'return')) { f.patience = f.maxP = patienceNow(); showBubble(f); }
@@ -1117,7 +1122,7 @@ function rankOf(score) {
   function startGame() {
     $('title').hidden = true; $('result').hidden = true; $('hint').hidden = false; $('mapbtn').hidden = false; closeMap();
     clearAll();
-    score = 0; streak = 0; bestStreak = 0; okN = 0; ngN = 0; toN = 0; altN = 0; served = 0; elapsed = 0; pendingSwitch = false; lastStation = null; hover = -1;
+    score = 0; streak = 0; bestStreak = 0; okN = 0; ngN = 0; toN = 0; altN = 0; served = 0; elapsed = 0; pendingSwitch = false; lastStation = null; destCnt = {}; hover = -1;
     updateHud(); goStation(true); sfx('tick');
   }
   $('start').addEventListener('click', startGame);
