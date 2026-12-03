@@ -1,9 +1,5 @@
-<!doctype html>
-<html lang="ja">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ホームへご案内 - 札幌市営地下鉄 乗り場案内ゲーム</title>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Sapporo-Platform-Guide</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="客をドラッグして、正しい方面の階段へ。始発から終電まで、スコアでランクが決まる非公式ファンゲーム。">
 <meta property="og:type" content="website">
@@ -176,10 +172,6 @@ button.main:disabled { opacity: .5; cursor: default; }
 }
 @media (prefers-reduced-motion: reduce) { #bubble.hurry { animation: none; } #banner { animation-duration: .01s; } .pop { animation-duration: 1.3s; } }
 </style>
-<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font-size:14px}[hidden]{display:none!important}img{max-width:100%}</style>
-</head>
-<body>
-
 
 <canvas id="stage"></canvas>
 <main id="hud">
@@ -355,10 +347,10 @@ function pickDestVia(from, stairIdx, excl, cnt) {
 }
 
 // ===== ランク =====
-const RANK_TH = [0, 500, 1400, 2400, 3600, 4300, 5400, 6000];
-const RANK_NAMES = ['E', 'D', 'C', 'B', 'A', 'S', 'SS', 'SSS'];
-const RANK_TEXT = ['研修中の駅員', '新人駅員', '一人前の駅員', '頼れる駅員', 'ベテラン駅員', '名物駅員', '駅長クラス', '札幌地下鉄マスター'];
-const REV_TEXT = ['ちょっと逆走ぎみ', '迷子をつくる達人', '方面違いの常連', '逆走案内係', '反対方向のプロ', '逆走の名人', '逆走の化身', '全員を反対ホームへ導く者'];
+const RANK_TH = [0, 500, 1400, 2400, 3600, 4300, 5400, 6000, 7000, 8000, 9000];
+const RANK_NAMES = ['E', 'D', 'C', 'B', 'A', 'S', 'SS', 'SSS', 'SSS+', 'SSS++', 'SSS+++'];
+const RANK_TEXT = ['研修中の駅員', '新人駅員', '一人前の駅員', '頼れる駅員', 'ベテラン駅員', '名物駅員', '駅長クラス', '札幌地下鉄マスター', '伝説の駅員', '神話の駅員', '札幌地下鉄の守り神'];
+const REV_TEXT = ['ちょっと逆走ぎみ', '迷子をつくる達人', '方面違いの常連', '逆走案内係', '反対方向のプロ', '逆走の名人', '逆走の化身', '全員を反対ホームへ導く者', '逆走の伝説', '逆走の神話', '逆走の守り神'];
 function rankOf(score) {
   const a = Math.abs(score);
   let i = 0;
@@ -1081,7 +1073,7 @@ function rankOf(score) {
     clearAll();
     $('bubble').hidden = true; var bn = $('banner'); if (bn) bn.remove();
     var r = rankOf(score);
-    var cols_ = ['#aab4be', '#9ccf7a', '#6fd0c9', '#5aa9ff', '#c58bff', '#ffb347', '#ff7a59', '#ffd23f'];
+    var cols_ = ['#aab4be', '#9ccf7a', '#6fd0c9', '#5aa9ff', '#c58bff', '#ffb347', '#ff7a59', '#ffd23f', '#ffe36e', '#fff09a', '#ffffff'];
     var rb = $('rankBig'); rb.textContent = r.name; rb.style.color = r.rev ? '#c58bff' : cols_[r.tier];
     $('rankText').textContent = r.text;
     $('finalScore').textContent = score + ' 点';
@@ -1195,5 +1187,4 @@ function rankOf(score) {
 })();
 </script>
 
-</body>
-</html>
+</body></html>
