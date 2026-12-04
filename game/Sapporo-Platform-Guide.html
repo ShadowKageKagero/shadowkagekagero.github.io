@@ -533,7 +533,7 @@ function rankOf(score) {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     var tv = Math.tan(camera.fov * Math.PI / 360), th = tv * camera.aspect;
-    var halfW = layout.total / 2 + 1.1;
+    var halfW = layout.total / 2 + (layout.n >= 5 ? 0.2 : 1.1);  // 階段が6つの大通だけ、左右の余白を狭くして看板を大きく見せる
     var D = Math.min(Math.max(halfW / th, 5.8 / tv), 70);
     var pitch = 0.48;
     camera.position.set(0, TARGET.y + D * Math.sin(pitch), TARGET.z + D * Math.cos(pitch));
@@ -612,29 +612,36 @@ function rankOf(score) {
   var state = 'title', gt = 0, elapsed = 0;
   var score = 0, streak = 0, bestStreak = 0, okN = 0, ngN = 0, toN = 0, altN = 0, served = 0;
   var station = null, stairs = [], cust = null, Q = [], going = [], nextArrive = 0, bannerUntil = 0, pendingSwitch = false, switchAt = 0, hover = -1;
-  var muted = false, ac = null;
+  var muted = false, ac = null, acIdle = 0;
 
   function sfx(kind) {
     if (muted) return;
     try {
       if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
-      if (ac.state === 'suspended') ac.resume();
       var seq = kind === 'ok' ? [[880, 0, .09], [1320, .09, .14]] : kind === 'ng' ? [[220, 0, .16], [150, .14, .22]] : kind === 'to' ? [[330, 0, .12], [260, .12, .18]] : [[660, 0, .06]];
-      seq.forEach(function (s) {
-        var o = ac.createOscillator(), gn = ac.createGain();
-        o.type = kind === 'ng' ? 'sawtooth' : 'sine'; o.frequency.value = s[0];
-        gn.gain.setValueAtTime(0.0001, ac.currentTime + s[1]);
-        gn.gain.exponentialRampToValueAtTime(0.09, ac.currentTime + s[1] + 0.02);
-        gn.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + s[1] + s[2]);
-        o.connect(gn); gn.connect(ac.destination); o.start(ac.currentTime + s[1]); o.stop(ac.currentTime + s[1] + s[2] + 0.05);
-      });
+      var play = function () {
+        var t0 = ac.currentTime, end = 0;
+        seq.forEach(function (s) {
+          var o = ac.createOscillator(), gn = ac.createGain();
+          o.type = kind === 'ng' ? 'triangle' : 'sine'; o.frequency.value = s[0];
+          gn.gain.setValueAtTime(0.0001, t0 + s[1]);
+          gn.gain.exponentialRampToValueAtTime(0.09, t0 + s[1] + 0.02);
+          gn.gain.exponentialRampToValueAtTime(0.0001, t0 + s[1] + s[2]);
+          o.connect(gn); gn.connect(ac.destination); o.start(t0 + s[1]); o.stop(t0 + s[1] + s[2] + 0.05);
+          end = Math.max(end, s[1] + s[2] + 0.05);
+        });
+        // 鳴らし終えたらオーディオを止める（出力を開きっぱなしにすると、機種によってジーという雑音が出るため）
+        clearTimeout(acIdle);
+        acIdle = setTimeout(function () { try { if (ac && ac.state === 'running') ac.suspend(); } catch (e) {} }, (end + 0.4) * 1000);
+      };
+      if (ac.state === 'suspended') { ac.resume().then(play, play); } else play();
     } catch (e) {}
   }
   $('mute').addEventListener('click', function () { muted = !muted; this.textContent = muted ? '♪ OFF' : '♪ ON'; });
 
   // ---------- 路線図（交差する簡易路線図） ----------
   var mapZoom = 1, mapW = 0, mapH = 0, mapBig = false, MAPX = {}, mapBuilt = false, VH = window.innerHeight, TOP = 0, mapOpen = false;
-  // 札幌市営地下鉄 路線図（公式の路線図の形に合わせた概略座標。駅順に並べてある）
+  // 札幌の地下鉄 路線図（公式の路線図の形に合わせた概略座標。駅順に並べてある）
   var MAP_A = {
     N: [[785,170],[808,258],[828,373],[845,468],[862,558],[893,652],[908,727],[902,782],[918,862],[927,964],[969,997],[1030,1030],[1060,1122],[1028,1235],[1002,1381],[948,1550]],
     T: [[242,375],[348,468],[474,546],[555,606],[565,726],[607,782],[700,766],[797,746],[908,727],[980,712],[1078,770],[1177,826],[1272,892],[1411,968],[1510,1021],[1619,1083],[1776,1114],[1878,1062],[1957,993]],
@@ -1114,7 +1121,7 @@ function rankOf(score) {
   }
 
   function shareText(r) {
-    return 'ホームへご案内（札幌の地下鉄 乗り場案内ゲーム・非公式）: ランク' + r.name + '（' + r.text + '）、' + score + '点。正しく案内' + okN + '人、方面違い' + ngN + '人、待たせすぎ' + toN + '人。 #ホームへご案内';
+    return 'ホームへご案内（札幌の地下鉄の乗り場案内ゲーム・非公式）: ランク' + r.name + '（' + r.text + '）、' + score + '点。正しく案内' + okN + '人、方面違い' + ngN + '人、待たせすぎ' + toN + '人。 #ホームへご案内';
   }
   var SNS = { x: ['X', '#111'], line: ['LINE', '#06c755'], facebook: ['f', '#1877f2'], instagram: ['IG', '#c13584'], threads: ['@', '#111'], discord: ['DC', '#5865f2'] };
   function copyText(s) {
@@ -1161,7 +1168,7 @@ function rankOf(score) {
   }
   var lastResult = null;
   $('shareBtn').addEventListener('click', function () { if (lastResult) openShare(shareText(lastResult)); });
-  $('titleShare').addEventListener('click', function () { openShare('ホームへご案内 - 札幌の地下鉄 乗り場案内ゲーム（非公式）。客をドラッグして、行き先に向かう方面の階段へ案内しよう！ #ホームへご案内'); });
+  $('titleShare').addEventListener('click', function () { openShare('ホームへご案内 - 札幌の地下鉄の乗り場案内ゲーム（非公式）。客をドラッグして、行き先に向かう方面の階段へ案内しよう！ #ホームへご案内'); });
   function startGame() {
     $('title').hidden = true; $('result').hidden = true; $('hint').hidden = false; $('mapbtn').hidden = false; closeMap();
     clearAll();
