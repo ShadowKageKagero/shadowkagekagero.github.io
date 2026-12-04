@@ -165,6 +165,18 @@ button.alt { font: inherit; font-weight: 700; font-size: 15px; color: var(--ink)
 button.main:disabled { opacity: .5; cursor: default; }
 .rank { font-size: clamp(54px, 17vw, 96px); font-weight: 900; line-height: 1; letter-spacing: .02em; }
 .rank-text { font-size: 17px; font-weight: 700; }
+.rankwrap { position: relative; align-self: flex-start; }
+.rank.rb { display: inline-block; background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
+.rank.r1 { background-image: linear-gradient(90deg, #ff5a5f, #ffb347, #ffe36e, #4cd964, #5aa9ff, #b57bff, #ff5a5f); animation: rbflow 6s linear infinite; }
+.rank.r2 { background-image: linear-gradient(90deg, #ff3b4a, #ff9a1f, #fff04a, #2fe27a, #2fb3ff, #a15bff, #ff3b4a); animation: rbflow 3s linear infinite; }
+.rank.r3 { background-image: linear-gradient(90deg, #ff2d55, #ff9500, #ffee00, #00e676, #00b0ff, #8e44ff, #ff2d55); animation: rbflow 1.6s linear infinite; }
+@keyframes rbflow { from { background-position: 0% 50%; } to { background-position: 300% 50%; } }
+@keyframes rbtw { 0%, 100% { opacity: 0; transform: scale(.4) rotate(0); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
+.spark { position: absolute; width: 14px; height: 14px; pointer-events: none; animation: rbtw 1.6s ease-in-out infinite; }
+.spark::before, .spark::after { content: ""; position: absolute; background: #fff; border-radius: 2px; }
+.spark::before { left: 6px; top: 0; width: 2px; height: 14px; }
+.spark::after { top: 6px; left: 0; width: 14px; height: 2px; }
+@media (prefers-reduced-motion: reduce) { .rank.r1, .rank.r2, .rank.r3, .spark { animation: none; } }
 .big { font-size: 40px; font-weight: 900; font-variant-numeric: tabular-nums; }
 .tbl { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; font-size: 15px; font-variant-numeric: tabular-nums; }
 .tbl div:nth-child(even) { text-align: right; font-weight: 700; }
@@ -225,7 +237,7 @@ button.main:disabled { opacity: .5; cursor: default; }
 <section id="result" class="overlay" hidden>
   <div class="card">
     <div class="eyebrow">終電です。おつかれさまでした</div>
-    <div id="rankBig" class="rank">E</div>
+    <div id="rankWrap" class="rankwrap"><div id="rankBig" class="rank">E</div></div>
     <div id="rankText" class="rank-text"></div>
     <div id="finalScore" class="big">0</div>
     <div class="tbl" id="tbl"></div>
@@ -1087,6 +1099,12 @@ function rankOf(score) {
     var r = rankOf(score);
     var cols_ = ['#aab4be', '#9ccf7a', '#6fd0c9', '#5aa9ff', '#c58bff', '#ffb347', '#ff7a59', '#ffd23f', '#ffe36e', '#fff09a', '#ffffff'];
     var rb = $('rankBig'); rb.textContent = r.name; rb.style.color = r.rev ? '#c58bff' : cols_[r.tier];
+    rb.className = 'rank'; var rw = $('rankWrap'); rw.querySelectorAll('.spark').forEach(function (e) { e.remove(); });
+    if (!r.rev && r.tier >= 8) {
+      rb.classList.add('rb', 'r' + (r.tier - 7)); rb.style.color = '';
+      var SP = { 9: [[66, -6, 0.3], [38, 88, 1.1]], 10: [[52, -8, 0], [86, 8, 0.8], [8, 14, 1.3], [66, 84, 0.5], [30, 92, 1.0]] };
+      (SP[r.tier] || []).forEach(function (q) { var e = document.createElement('span'); e.className = 'spark'; e.style.left = q[0] + '%'; e.style.top = q[1] + '%'; e.style.animationDelay = q[2] + 's'; rw.appendChild(e); });
+    }
     $('rankText').textContent = r.text;
     $('finalScore').textContent = score + ' 点';
     $('tbl').innerHTML = '<div>正しく案内</div><div>' + okN + ' 人</div><div>遠回り（0点）</div><div>' + altN + ' 人</div><div>方面違い</div><div>' + ngN + ' 人</div><div>待たせすぎ</div><div>' + toN + ' 人</div><div>最大連続正解</div><div>' + bestStreak + '</div>';
