@@ -1161,7 +1161,7 @@ function rankOf(score) {
   }
   var lastResult = null;
   $('shareBtn').addEventListener('click', function () { if (lastResult) openShare(shareText(lastResult)); });
-  $('titleShare').addEventListener('click', function () { openShare('ホームへご案内 - 札幌市営地下鉄の乗り場案内ゲーム（非公式）。客をドラッグして、行き先に向かう方面の階段へ案内しよう！ #ホームへご案内'); });
+  $('titleShare').addEventListener('click', function () { openShare('ホームへご案内 - 札幌の地下鉄 乗り場案内ゲーム（非公式）。客をドラッグして、行き先に向かう方面の階段へ案内しよう！ #ホームへご案内'); });
   function startGame() {
     $('title').hidden = true; $('result').hidden = true; $('hint').hidden = false; $('mapbtn').hidden = false; closeMap();
     clearAll();
